@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AFOROS CAUDAL - HASS PERU</title>
+<style>
+body{margin:0;font-family:Arial;background:#0b2e4f;color:white;text-align:center;padding:15px}
+h1{color:#f5a623;margin:5px}
+.caja{background:white;color:#0b2e4f;margin:15px auto;padding:20px;border-radius:15px;max-width:500px;text-align:left}
+label{font-weight:bold;display:block;margin-top:12px}
+input,select{width:100%;padding:12px;margin-top:5px;border-radius:10px;border:1px solid #ccc;font-size:16px;box-sizing:border-box}
+button{width:100%;padding:14px;background:#f5a623;color:white;border:none;border-radius:10px;font-size:18px;font-weight:bold;margin-top:15px}
+.resultado{background:#e8f5e9;padding:15px;border-radius:12px;margin-top:15px;text-align:center}
+.resultado b{font-size:28px;color:#0b2e4f}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+td,th{border:1px solid #ddd;padding:8px;font-size:14px}
+th{background:#0b2e4f;color:white}
+</style>
+</head>
+<body>
+<h1>AFOROS CAUDAL</h1>
+<p>HASS PERU - BAGUA GRANDE</p>
+
+<div class="caja">
+<label>Lote / Fundo</label>
+<select id="lote">
+<option value="Lote 1 - La Esperanza">Lote 1 - La Esperanza</option>
+<option value="Lote 2 - El Milagro">Lote 2 - El Milagro</option>
+<option value="Lote 3 - San Jose">Lote 3 - San Jose</option>
+<option value="Lote 4 - La Flor">Lote 4 - La Flor</option>
+<option value="Lote 5 - Nuevo Amanecer">Lote 5 - Nuevo Amanecer</option>
+</select>
+
+<label>Area (hectareas)</label>
+<input id="area" type="number" value="1" step="0.1">
+
+<label>Tiempo de llenado (segundos)</label>
+<input id="tiempo" type="number" placeholder="Ej: 30">
+
+<label>Volumen del balde (litros)</label>
+<input id="volumen" type="number" value="20">
+
+<label>Nombre del aforador</label>
+<input id="nombre" placeholder="Ej: Dhiago Yarith">
+
+<button onclick="calcular()">CALCULAR AFORO</button>
+
+<div id="res" class="resultado" style="display:none"></div>
+
+<h3 style="margin-top:20px">Historial de hoy</h3>
+<table>
+<tr><th>Lote</th><th>L/s</th><th>m3/h</th></tr>
+<tbody id="historial"></tbody>
+</table>
+<button onclick="limpiar()" style="background:#999">LIMPIAR HISTORIAL</button>
+</div>
+
+<script>
+function calcular(){
+  let t=parseFloat(document.getElementById('tiempo').value);
+  let v=parseFloat(document.getElementById('volumen').value);
+  let area=parseFloat(document.getElementById('area').value);
+  let lote=document.getElementById('lote').value;
+  let nombre=document.getElementById('nombre').value;
+  if(!t||!v){alert('Pon tiempo y volumen');return;}
+  let lps=v/t;
+  let m3h=lps*3.6;
+  let porHa=m3h/area;
+  let div=document.getElementById('res');
+  div.style.display='block';
+  div.innerHTML='<p>'+lote+'</p><b>'+lps.toFixed(2)+' L/s</b><p>'+m3h.toFixed(2)+' m3/hora | '+porHa.toFixed(2)+' m3/h por Ha</p><p>Aforador: '+nombre+'</p><p>'+new Date().toLocaleString()+'</p>';
+  let tr=document.createElement('tr');
+  tr.innerHTML='<td>'+lote+'</td><td>'+lps.toFixed(2)+'</td><td>'+m3h.toFixed(2)+'</td>';
+  document.getElementById('historial').appendChild(tr);
+}
+function limpiar(){document.getElementById('historial').innerHTML='';document.getElementById('res').style.display='none';}
+</script>
+</body>
+</html>
