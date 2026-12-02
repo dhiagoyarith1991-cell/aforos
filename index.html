@@ -206,10 +206,10 @@ function pararCrono(){
   document.getElementById('cronometroFlotante').classList.remove('alerta');
   document.getElementById('btnIniciarCrono').textContent='▶️ INICIAR';
 }
-function detenerCrono(){clearInterval(cronoInterval);cronoCorriendo=false;document.getElementById('cronometroFlotante').style.display='none';}
 const USUARIOS_FIJOS={linares:'1234',merly:'75119948'};
-function getUsuarios(){let extras={};try{extras=JSON.parse(localStorage.getItem('usuariosExtraAdmin')||'{}')}catch(e){extras={}}return {...USUARIOS_FIJOS, ...extras};}
-function crearUsuarioAdmin(){if(usuarioActual!=='linares'){alert('⛔ Solo el dueño Linares puede crear usuarios');return;}let u=prompt('Usuario nuevo (ej: juan):');if(!u) return;u=u.trim().toLowerCase();let c=prompt('Contraseña para '+u+' (ej: su DNI):');if(!c) return;let extras={};try{extras=JSON.parse(localStorage.getItem('usuariosExtraAdmin')||'{}')}catch(e){extras={}}extras[u]=c;localStorage.setItem('usuariosExtraAdmin',JSON.stringify(extras));alert('Usuario creado ✅\n'+u+' / '+c);}
+function detenerCrono(){clearInterval(cronoInterval);cronoCorriendo=false;document.getElementById('cronometroFlotante').style.display='none';}
+function getUsuarios(){let extras={};try{extras=JSON.parse(localStorage.getItem('usuariosExtraAdmin')||'{}')}catch(e){extras={}}return {...USUARIOS_FIJOS,...extras};}
+  function crearUsuarioAdmin(){if(usuarioActual!=='linares'){alert('⛔ Solo el dueño Linares puede crear usuarios');return;}let u=prompt('Usuario nuevo (ej: juan):');if(!u) return;u=u.trim().toLowerCase();let c=prompt('Contraseña para '+u+' (ej: su DNI):');if(!c) return;let extras={};try{extras=JSON.parse(localStorage.getItem('usuariosExtraAdmin')||'{}')}catch(e){extras={}}extras[u]=c;localStorage.setItem('usuariosExtraAdmin',JSON.stringify(extras));alert('Usuario creado ✅\n'+u+' / '+c);}
 function verUsuariosAdmin(){if(usuarioActual!=='linares'){alert('⛔ Solo el dueño Linares');return;}let users=getUsuarios();alert('👥 USUARIOS AUTORIZADOS:\n\n'+Object.keys(users).map(k=>k+' / '+users[k]).join('\n'));}
 function getVueltas(){try{return JSON.parse(localStorage.getItem('vueltaPorModulo')||'{}')}catch(e){return {}}}
 function getVuelta(mod){let v=getVueltas();return v[mod]||1;}
