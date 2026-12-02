@@ -127,7 +127,7 @@ input.tab{padding:7px;font-size:13px;text-align:center}
 <script>
 const modulos=['M','E','NA','D','C','MG','MH','HA','GA','J','K','L','MA','MB','MC','MD','ME','MF','NT','O','P','Q','NB'];
 let usuarioActual=localStorage.getItem('usuarioRiego')||'';let moduloActual='';let loteActual='';let origenCuadro=2;let origenTodo=2;
-const CLOUD_URL='https://script.google.com/macros/s/AKfycbyoL2veNRB0SdyIGhd__hVl0vucE-diwKikqxwzeA8M_cAaaNcIVAM4v_IBNnz2Z4kiaA/exec';
+const CLOUD_URL='https://script.google.com/macros/s/AKfycbymHS92oAG4vZ5hm7bc_dJ-05Fb-S7ME4_l4kB3z6IoV3XfjPr8qt8yUEOxXU2p-EIsBg/exec';
 function esDueno(){return usuarioActual==='linares';}
 function esVisible(r){ if(esDueno()) return true; return (r.nombre||'')===usuarioActual; }
 function actualizarEstadoNube(msg){ let e=document.getElementById('estadoNube'); if(e) e.textContent=msg||''; }
