@@ -310,6 +310,6 @@ try{
 }catch(e){}
 if(usuarioActual){document.getElementById('bienvenida').innerHTML='Hola '+usuarioActual+' 👋';document.getElementById('zonaAdmin').style.display=(usuarioActual==='linares')?'block':'none';mostrarPantalla(2);}
 </script>
-  <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
+  <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister()));}</script>
   </body>
 </html>
