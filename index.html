@@ -113,7 +113,7 @@ input.tab{padding:7px;font-size:13px;text-align:center}
 <label>🔍 BUSCAR POR MÓDULO O LOTE - Ej: O, O-19B, P, E11</label>
 <input id="buscadorTodo" class="buscadorTodo" placeholder="Escribe módulo o lote... Ej: O" oninput="filtrarTodo()">
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-<button onclick="filtrarTodo()" style="background:#0b2a6b">🔍 BUSCAR</button>
+<button onclick="filtrarTodo()" style="background:#0b6e2f">🔍 BUSCAR</button>
 <button onclick="limpiarBuscadorTodo()" style="background:#666">❌ LIMPIAR</button>
 </div>
 <button onclick="sincronizarNube()" style="background:#0097a7">☁️ SINCRONIZAR - JUNTAR LOTES DE LA PAREJA</button>
@@ -205,7 +205,7 @@ function pararCrono(){
   document.getElementById('btnIniciarCrono').textContent='▶️ INICIAR';
 }
 function detenerCrono(){clearInterval(cronoInterval);cronoCorriendo=false;document.getElementById('cronometroFlotante').style.display='none';}
-const USUARIOS_FIJOS={linares:'1234',admin:'1234',merly:'1234',liliana:'1234',adith:'1234',claribel:'1234'};
+const USUARIOS_FIJOS={linares:'1234',merly:'75119948'};
 function getUsuarios(){let extras={};try{extras=JSON.parse(localStorage.getItem('usuariosExtraAdmin')||'{}')}catch(e){extras={}}return {...USUARIOS_FIJOS, ...extras};}
 function crearUsuarioAdmin(){if(usuarioActual!=='linares'){alert('⛔ Solo el dueño Linares puede crear usuarios');return;}let u=prompt('Usuario nuevo (ej: juan):');if(!u) return;u=u.trim().toLowerCase();let c=prompt('Contraseña para '+u+' (ej: su DNI):');if(!c) return;let extras={};try{extras=JSON.parse(localStorage.getItem('usuariosExtraAdmin')||'{}')}catch(e){extras={}}extras[u]=c;localStorage.setItem('usuariosExtraAdmin',JSON.stringify(extras));alert('Usuario creado ✅\n'+u+' / '+c);}
 function verUsuariosAdmin(){if(usuarioActual!=='linares'){alert('⛔ Solo el dueño Linares');return;}let users=getUsuarios();alert('👥 USUARIOS AUTORIZADOS:\n\n'+Object.keys(users).map(k=>k+' / '+users[k]).join('\n'));}
