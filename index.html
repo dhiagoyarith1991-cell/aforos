@@ -47,7 +47,7 @@ input.tab{padding:7px;font-size:13px;text-align:center}
 <label>Usuario</label><div class="wrap"><span>👤</span><input id="usuario" class="inputBonito" placeholder="Ej: merly"></div>
 <label>Contraseña</label><div class="wrap"><span>🔒</span><input id="clave" type="password" class="inputBonito" placeholder="Tu DNI"></div>
 <div id="errorLogin" style="color:red;text-align:center;margin-top:8px;font-weight:bold"></div>
-<button class="btnLogin" onclick="entrar()">Iniciar sesión →</button>
+<button class="btnLogin" id="btnEntrar" onclick="entrar()">Iniciar sesión →</button>
 <div style="text-align:center;color:#666;font-size:12px;margin-top:12px">Si no tienes usuario, pídele al administrador.<br>Solo personal autorizado.</div>
 <div style="text-align:center;color:#4a9a7a;font-size:12px;margin-top:12px">🛡️ Acceso restringido al personal autorizado</div></div>
 </div>
@@ -125,6 +125,8 @@ input.tab{padding:7px;font-size:13px;text-align:center}
 </div>
 <script src="lotes.js"></script>
 <script>
+// FIX LOGIN: si lotes.js falla, no debe trabar el login
+if(typeof catalogo==='undefined'){ var catalogo={}; }
 const modulos=['M','E','NA','D','C','MG','MH','HA','GA','J','K','L','MA','MB','MC','MD','ME','MF','NT','O','P','Q','NB'];
 let usuarioActual=localStorage.getItem('usuarioRiego')||'';let moduloActual='';let loteActual='';let origenCuadro=2;let origenTodo=2;
 const CLOUD_URL='https://script.google.com/macros/s/AKfycbyoL2veNRB0SdyIGhd__hVl0vucE-diwKikqxwzeA8M_cAaaNcIVAM4v_IBNnz2Z4kiaA/exec';
@@ -214,7 +216,23 @@ function getVuelta(mod){let v=getVueltas();return v[mod]||1;}
 function setVuelta(mod,num){let v=getVueltas();v[mod]=num;localStorage.setItem('vueltaPorModulo',JSON.stringify(v));}
 function getVueltaDeRegistro(r){return r.vuelta||r.ciclo||1;}
 function mostrarPantalla(n){['p1','p2','p3','p4','p5','p6'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById('p'+n).style.display='block');}
-function entrar(){let u=document.getElementById('usuario').value.trim().toLowerCase();let c=document.getElementById('clave').value.trim();let users=getUsuarios();if(!u||!c){document.getElementById('errorLogin').innerHTML='Escribe usuario y contraseña';return;}if(users[u] && users[u]==c){usuarioActual=u;localStorage.setItem('usuarioRiego',u);document.getElementById('bienvenida').innerHTML='Hola '+u+' 👋';document.getElementById('errorLogin').innerHTML='';document.getElementById('zonaAdmin').style.display=(u==='linares')?'block':'none';mostrarPantalla(2);}else{document.getElementById('errorLogin').innerHTML='❌ Usuario no autorizado. Pídele al administrador';}}
+function entrar(){
+  try{
+    let u=document.getElementById('usuario').value.trim().toLowerCase();
+    let c=document.getElementById('clave').value.trim();
+    let users=getUsuarios();
+    if(!u||!c){document.getElementById('errorLogin').innerHTML='Escribe usuario y contraseña';return;}
+    if(users[u] && String(users[u])===String(c)){
+      usuarioActual=u;localStorage.setItem('usuarioRiego',u);
+      document.getElementById('bienvenida').innerHTML='Hola '+u+' 👋';
+      document.getElementById('errorLogin').innerHTML='';
+      document.getElementById('zonaAdmin').style.display=(u==='linares')?'block':'none';
+      mostrarPantalla(2);
+    }else{
+      document.getElementById('errorLogin').innerHTML='❌ Usuario no autorizado. Pídele al administrador';
+    }
+  }catch(err){ document.getElementById('errorLogin').innerHTML='Error: '+err.message; }
+}
 function salir(){detenerCrono();localStorage.removeItem('usuarioRiego');usuarioActual='';document.getElementById('usuario').value='';document.getElementById('clave').value='';document.getElementById('zonaAdmin').style.display='none';mostrarPantalla(1);}
 function verLotes(modulo){moduloActual=modulo;document.getElementById('top3').textContent='Usuario: '+usuarioActual+' | Módulo '+modulo+' | VUELTA '+getVuelta(modulo);volver3();}
 function volver2(){detenerCrono();mostrarPantalla(2);}
@@ -277,8 +295,19 @@ function filtrarTodo(){
   document.getElementById('listaTodo').innerHTML=html||'<p>No hay datos</p>';
 }
 function copiarTodoFiltrado(){let q=(document.getElementById('buscadorTodo').value||'').trim().toUpperCase();let base=getBaseDatos();let txt='AFOROS / CAUDAL - VER TODO - LOTES COMPLETOS\nVUELTA | FECHA | MODULO | TURNO | LOTE | ANTES | DESPUES | LINEA | A | B | C | D | OBS | USUARIO\n';Object.keys(base).sort().forEach(mod=>{Object.keys(base[mod]).sort().forEach(lot=>{if(q && !mod.includes(q) && !lot.toUpperCase().includes(q)) return;base[mod][lot].filter(esVisible).forEach(x=>{txt+=`${getVueltaDeRegistro(x)} | ${x.fecha} | ${mod} | ${x.turno} | ${lot} | ${x.presAntes} | ${x.presDespues} | ${x.linea} | ${x.A} | ${x.B} | ${x.C} | ${x.D} | ${x.obs||''} | ${x.nombre||''}\n`;});});});navigator.clipboard.writeText(txt).then(()=>alert('Copiado VER TODO ✅ Pégalo en WhatsApp o Excel'));}
-document.getElementById('listaModulos').innerHTML=modulos.map(modulo=>{const detalle=modulo==='E'?`<br><small>44.72 Ha - ${Object.keys(catalogo.E).length} Lotes</small>`:'';
-return `<button onclick="verLotes('${modulo}')" style="font-size:20px;padding:20px">📍 MÓDULO ${modulo} <span class="vueltaBadge">VUELTA ${getVuelta(modulo)}</span>${detalle}</button>`;}).join('');
+// INICIO SEGURO - si catalogo falla, no traba el login
+try{
+  var elLista=document.getElementById('listaModulos');
+  if(elLista){
+    elLista.innerHTML=modulos.map(modulo=>{const detalle=(modulo==='E' && catalogo.E)?`<br><small>44.72 Ha - ${Object.keys(catalogo.E).length} Lotes</small>`:'';
+    return `<button onclick="verLotes('${modulo}')" style="font-size:20px;padding:20px">📍 MÓDULO ${modulo} <span class="vueltaBadge">VUELTA ${getVuelta(modulo)}</span>${detalle}</button>`;}).join('');
+  }
+}catch(e){ console.log('listaModulos error, login sigue funcionando', e); }
+// Enter en contraseña también entra
+try{
+  document.getElementById('clave').addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ entrar(); } });
+  document.getElementById('usuario').addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ document.getElementById('clave').focus(); } });
+}catch(e){}
 if(usuarioActual){document.getElementById('bienvenida').innerHTML='Hola '+usuarioActual+' 👋';document.getElementById('zonaAdmin').style.display=(usuarioActual==='linares')?'block':'none';mostrarPantalla(2);}
 </script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
