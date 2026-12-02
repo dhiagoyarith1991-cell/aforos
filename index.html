@@ -144,12 +144,36 @@ async function enviarANube(registros){
     actualizarEstadoNube('☁️ Sincronizado con nube ✅');
   }catch(e){ actualizarEstadoNube('☁️ Sin internet - guardado en celular, se subirá cuando haya señal'); }
 }
+async function bajarDeNube(){
+  if(!CLOUD_URL) return 0;
+  try{
+    let resp = await fetch(CLOUD_URL);
+    let data = await resp.json();
+    let regs = data.registros || [];
+    if(!regs.length) return 0;
+    regs = regs.map(function(r){
+      return {fecha:String(r.fecha||'').slice(0,10), modulo:r.modulo||'E', turno:r.turno||'', lote:r.lote||'', ha:r.ha||'', variedad:r.variedad||'', presAntes:String(r.presAntes||''), presDespues:String(r.presDespues||''), linea:String(r.linea||''), A:String(r.A||''), B:String(r.B||''), C:String(r.C||''), D:String(r.D||''), obs:r.obs||'', nombre:r.nombre||'', vuelta:Number(r.vuelta||r.ciclo||1), ciclo:Number(r.vuelta||r.ciclo||1)};
+    });
+    guardarEnBaseDatos(regs);
+    let arr = getDatos();
+    regs.forEach(function(r){
+      let existe = arr.some(function(x){ return x.fecha===r.fecha && x.modulo===r.modulo && x.lote===r.lote && String(x.linea)===String(r.linea) && getVueltaDeRegistro(x)===r.vuelta; });
+      if(!existe) arr.push(r);
+    });
+    localStorage.setItem('riegoE11', JSON.stringify(arr));
+    return regs.length;
+  }catch(e){ return 0; }
+}
 async function sincronizarNube(){
+  if(!CLOUD_URL){ alert('☁️ Todavía no hay enlace de nube.'); return; }
+  actualizarEstadoNube('☁️ Sincronizando... subiendo y bajando...');
   let cola=[]; try{cola=JSON.parse(localStorage.getItem('colaNube')||'[]')}catch(e){cola=[]}
-  if(!CLOUD_URL){ alert('☁️ Todavía no hay enlace de nube.\n\nTus datos están guardados en este celular y en VER TODO.\nPídele a Linares que ponga el enlace en CLOUD_URL para que se junten todos los celulares.'); return; }
-  if(!cola.length){ alert('☁️ Ya está todo sincronizado ✅'); return; }
-  await enviarANube([]);
-  alert('☁️ Se intentó sincronizar '+cola.length+' registros. En VER TODO ya verás el lote completo junto.');
+  if(cola.length){
+    try{ await fetch(CLOUD_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({registros:cola,usuario:usuarioActual})}); localStorage.setItem('colaNube','[]'); }catch(e){}
+  }
+  let totalNube = await bajarDeNube();
+  actualizarEstadoNube('☁️ Sincronizado ✅ - Nube tiene '+totalNube+' registros');
+  alert('☁️ Sincronizado ✅\n\nYa bajé '+totalNube+' registros de la nube.\nAhora en VER TODO vas a ver lo de todos, sin WhatsApp.');
   filtrarTodo();
 }
 let cronoSegundos=36;let cronoInterval=null;let cronoCorriendo=false;let audioCtx=null;
