@@ -37,6 +37,12 @@ input.tab{padding:7px;font-size:13px;text-align:center}
 #btnPararCrono{background:#ffcc00!important;color:#000!important}
 .loteCompleto{background:#e8f5e9;border:2px solid #0b6e2f;border-radius:12px;padding:10px;margin-bottom:10px}
 .lineaJunta{background:white;border:1px solid #ccc;border-radius:8px;padding:8px;margin:6px 0;font-size:13px}
+.splash{background:linear-gradient(#0b2a6b,#0097a7);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;box-sizing:border-box;color:white}
+.gota{font-size:110px;animation:cae 1.6s ease-in-out infinite}
+@keyframes cae{0%{transform:translateY(-10px)}50%{transform:translateY(12px) scale(1.05)}100%{transform:translateY(-10px)}}
+.tituloSplash{font-size:32px;font-weight:bold;letter-spacing:1px;margin:10px 0 4px}
+.duenoSplash{font-size:13px;opacity:0.9;margin-top:6px;letter-spacing:1px}
+.btnSplash{background:#ffcc00!important;color:#000!important;font-size:20px;font-weight:bold;padding:16px;border-radius:16px}
 </style>
 </head>
 <body>
@@ -50,6 +56,19 @@ input.tab{padding:7px;font-size:13px;text-align:center}
 <button class="btnLogin" onclick="entrar()">Iniciar sesión →</button>
 <div style="text-align:center;color:#666;font-size:12px;margin-top:12px">Si no tienes usuario, pídele al administrador.<br>Solo personal autorizado.</div>
 <div style="text-align:center;color:#4a9a7a;font-size:12px;margin-top:12px">🛡️ Acceso restringido al personal autorizado</div></div>
+</div>
+<div id="pSplash" style="display:none">
+<div class="splash">
+<div class="gota">💧</div>
+<div class="tituloSplash">AFOROS CAUDAL</div>
+<div style="font-size:15px;opacity:0.9">🫐 💧 🌱</div>
+<div class="duenoSplash">Hergin Linares</div>
+<div style="margin-top:26px;width:100%;max-width:320px">
+<div id="bienvenidaSplash" style="font-size:18px;font-weight:bold;margin-bottom:10px"></div>
+<button class="btnSplash" onclick="irALotes()">ENTRAR A LOS LOTES →</button>
+<button onclick="salir()" style="background:rgba(255,255,255,0.2);color:white">🚪 CERRAR SESIÓN</button>
+</div>
+</div>
 </div>
 <div id="p2" style="display:none">
 <div class="top" id="bienvenida"></div>
@@ -240,9 +259,11 @@ function getVueltas(){try{return JSON.parse(localStorage.getItem('vueltaPorModul
 function getVuelta(mod){let v=getVueltas();return v[mod]||1;}
 function setVuelta(mod,num){let v=getVueltas();v[mod]=num;localStorage.setItem('vueltaPorModulo',JSON.stringify(v));}
 function getVueltaDeRegistro(r){return r.vuelta||r.ciclo||1;}
-function mostrarPantalla(n){['p1','p2','p3','p4','p5','p6'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById('p'+n).style.display='block';}
+function mostrarPantalla(n){['p1','p2','p3','p4','p5','p6','pSplash'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById('p'+n).style.display='block';}
+function mostrarSplash(){['p1','p2','p3','p4','p5','p6'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById('pSplash').style.display='block';document.getElementById('bienvenidaSplash').textContent='Hola '+usuarioActual+' 👋';}
+function irALotes(){actualizarVistaSegunRol();mostrarPantalla(2);}
 function actualizarVistaSegunRol(){document.getElementById('zonaAdmin').style.display=esDueno()?'block':'none';document.getElementById('zonaVisor').style.display=esVisor()?'block':'none';document.getElementById('listaModulos').style.display='block';}
-function entrar(){let u=document.getElementById('usuario').value.trim().toLowerCase();let c=document.getElementById('clave').value.trim();let users=getUsuarios();if(!u||!c){document.getElementById('errorLogin').innerHTML='Escribe usuario y contraseña';return;}if(users[u] && users[u]==c){usuarioActual=u;localStorage.setItem('usuarioRiego',u);document.getElementById('bienvenida').innerHTML='Hola '+u+' 👋';document.getElementById('errorLogin').innerHTML='';actualizarVistaSegunRol();mostrarPantalla(2);}else{document.getElementById('errorLogin').innerHTML='❌ Usuario no autorizado. Pídele al administrador';}}
+function entrar(){let u=document.getElementById('usuario').value.trim().toLowerCase();let c=document.getElementById('clave').value.trim();let users=getUsuarios();if(!u||!c){document.getElementById('errorLogin').innerHTML='Escribe usuario y contraseña';return;}if(users[u] && users[u]==c){usuarioActual=u;localStorage.setItem('usuarioRiego',u);document.getElementById('bienvenida').innerHTML='Hola '+u+' 👋';document.getElementById('errorLogin').innerHTML='';actualizarVistaSegunRol();mostrarSplash();}else{document.getElementById('errorLogin').innerHTML='❌ Usuario no autorizado. Pídele al administrador';}}
 function salir(){detenerCrono();localStorage.removeItem('usuarioRiego');usuarioActual='';document.getElementById('usuario').value='';document.getElementById('clave').value='';document.getElementById('zonaAdmin').style.display='none';document.getElementById('zonaVisor').style.display='none';document.getElementById('listaModulos').style.display='block';mostrarPantalla(1);}
 function verLotes(modulo){moduloActual=modulo;document.getElementById('top3').textContent='Usuario: '+usuarioActual+' | Módulo '+modulo+' | VUELTA '+getVuelta(modulo);volver3();}
 function volver2(){detenerCrono();mostrarPantalla(2);}
