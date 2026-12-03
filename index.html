@@ -259,7 +259,44 @@ function getVueltas(){try{return JSON.parse(localStorage.getItem('vueltaPorModul
 function getVuelta(mod){let v=getVueltas();return v[mod]||1;}
 function setVuelta(mod,num){let v=getVueltas();v[mod]=num;localStorage.setItem('vueltaPorModulo',JSON.stringify(v));}
 function getVueltaDeRegistro(r){return r.vuelta||r.ciclo||1;}
-function mostrarPantalla(n){['p1','p2','p3','p4','p5','p6','pSplash'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById('p'+n).style.display='block';}
+function getBorradores(){try{return JSON.parse(localStorage.getItem('borradorLotes')||'{}')}catch(e){return {}}}
+function guardarBorradorLote(){
+  let b=getBorradores();
+  let filas=[];
+  document.querySelectorAll('#filasLineas tr').forEach(fila=>{
+    filas.push({linea:fila.querySelector('.fLinea').value,A:fila.querySelector('.fA').value,B:fila.querySelector('.fB').value,C:fila.querySelector('.fC').value,D:fila.querySelector('.fD').value});
+  });
+  b[moduloActual+'_'+loteActual]={presAntes:document.getElementById('presAntes').value,presDespues:document.getElementById('presDespues').value,obs:document.getElementById('obs').value,fecha:document.getElementById('fecha').value,filas:filas};
+  localStorage.setItem('borradorLotes',JSON.stringify(b));
+}
+function cargarBorradorLote(){
+  let d=getBorradores()[moduloActual+'_'+loteActual];
+  if(!d) return;
+  document.getElementById('presAntes').value=d.presAntes||'';
+  document.getElementById('presDespues').value=d.presDespues||'';
+  document.getElementById('obs').value=d.obs||'';
+  if(d.fecha) document.getElementById('fecha').value=d.fecha;
+  if(d.filas && d.filas.length){
+    document.getElementById('filasLineas').innerHTML='';
+    d.filas.forEach(f=>{ crearFila(); let tr=document.getElementById('filasLineas').lastElementChild; tr.querySelector('.fLinea').value=f.linea||''; tr.querySelector('.fA').value=f.A||''; tr.querySelector('.fB').value=f.B||''; tr.querySelector('.fC').value=f.C||''; tr.querySelector('.fD').value=f.D||''; });
+  }
+}
+function limpiarCamposLote(){
+  if(!confirm('¿Limpiar lo escrito en este lote? Lo guardado en VER TODO y NUBE NO se borra.')) return;
+  let b=getBorradores(); delete b[moduloActual+'_'+loteActual]; localStorage.setItem('borradorLotes',JSON.stringify(b));
+  document.getElementById('presAntes').value=''; document.getElementById('presDespues').value=''; document.getElementById('obs').value='';
+  document.getElementById('filasLineas').innerHTML=''; crearFila(); crearFila();
+  alert('Limpio ✅ Lo guardado sigue en VER TODO.');
+}
+function limpiarTodoModulo(){
+  if(!confirm('¿Limpiar TODO lo escrito del módulo '+moduloActual+'? NO borra lo guardado en VER TODO ni NUBE.')) return;
+  let b=getBorradores();
+  Object.keys(b).forEach(k=>{ if(k.startsWith(moduloActual+'_')) delete b[k]; });
+  localStorage.setItem('borradorLotes',JSON.stringify(b));
+  alert('Módulo limpio ✅ Puedes volver a escribir. Lo guardado sigue intacto.');
+  mostrar();
+}
+  function mostrarPantalla(n){['p1','p2','p3','p4','p5','p6','pSplash'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById('p'+n).style.display='block';}
 function mostrarSplash(){['p1','p2','p3','p4','p5','p6'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById('pSplash').style.display='block';document.getElementById('bienvenidaSplash').textContent='Hola '+usuarioActual+' 👋';}
 function irALotes(){actualizarVistaSegunRol();mostrarPantalla(2);}
 function actualizarVistaSegunRol(){document.getElementById('zonaAdmin').style.display=esDueno()?'block':'none';document.getElementById('zonaVisor').style.display=esVisor()?'block':'none';document.getElementById('listaModulos').style.display='block';}
