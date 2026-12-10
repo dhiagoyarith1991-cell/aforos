@@ -122,7 +122,8 @@ input.tab{padding:7px;font-size:13px;text-align:center}
 <div id="p5" style="display:none">
 <div class="top">📋 CUADRO COMPLETO - AFOROS / CAUDAL</div>
 <div class="card"><div id="textoPermisoCuadro" style="text-align:center;font-weight:bold;color:#0b2a6b"></div><div class="scroll"><div id="cuadroCompleto"></div></div>
-<button onclick="copiarCuadro()" style="background:#0b6e2f">📋 COPIAR PARA WHATSAPP / EXCEL</button>
+<button onclick="descargarExcelCuadro()" style="background:#0b6e2f">📥 DESCARGAR EXCEL</button>
+<button onclick="copiarCuadro()" style="background:#0097a7">📋 COPIAR PARA WHATSAPP / EXCEL</button>
 <button onclick="volverDeCuadro()" style="background:#666">⬅️ VOLVER</button>
 <button onclick="borrarTodo()" style="background:#c0392b">BORRAR TODO</button></div>
 </div>
@@ -139,7 +140,8 @@ input.tab{padding:7px;font-size:13px;text-align:center}
 <button onclick="sincronizarNube()" style="background:#0097a7">☁️ SINCRONIZAR - JUNTAR LOTES DE LA PAREJA</button>
 <div id="resumenTodo" style="text-align:center;font-weight:bold;margin-top:10px"></div>
 <div id="listaTodo"></div>
-<button onclick="copiarTodoFiltrado()" style="background:#0b6e2f">📋 COPIAR LO QUE SE VE PARA WHATSAPP / EXCEL</button>
+<button onclick="descargarExcelTodo()" style="background:#0b6e2f">📥 DESCARGAR EXCEL - LO QUE SE VE</button>
+<button onclick="copiarTodoFiltrado()" style="background:#0097a7">📋 COPIAR LO QUE SE VE PARA WHATSAPP / EXCEL</button>
 <button onclick="volverDeTodo()" style="background:#666">⬅️ VOLVER</button>
 </div>
 </div>
@@ -363,6 +365,63 @@ function filtrarTodo(){
   document.getElementById('listaTodo').innerHTML=html||'<p>No hay datos</p>';
 }
 function copiarTodoFiltrado(){let q=(document.getElementById('buscadorTodo').value||'').trim().toUpperCase();let base=getBaseDatos();let txt='AFOROS / CAUDAL - VER TODO - LOTES COMPLETOS\nVUELTA | FECHA | MODULO | TURNO | LOTE | ANTES | DESPUES | LINEA | A | B | C | D | OBS | USUARIO\n';Object.keys(base).sort().forEach(mod=>{Object.keys(base[mod]).sort().forEach(lot=>{if(q && !mod.includes(q) && !lot.toUpperCase().includes(q)) return;base[mod][lot].filter(esVisible).forEach(x=>{txt+=`${getVueltaDeRegistro(x)} | ${x.fecha} | ${mod} | ${x.turno} | ${lot} | ${x.presAntes} | ${x.presDespues} | ${x.linea} | ${x.A} | ${x.B} | ${x.C} | ${x.D} | ${x.obs||''} | ${x.nombre||''}\n`;});});});navigator.clipboard.writeText(txt).then(()=>alert('Copiado VER TODO ✅ Pégalo en WhatsApp o Excel'));}
+/* ===== NUEVO: DESCARGAR EXCEL IGUALITO A LA FOTO ===== */
+function descargarExcel(arr, nombreArchivo){
+  let html='<html><head><meta charset="UTF-8"></head><body><table border="1" style="border-collapse:collapse;font-family:Arial;font-size:12px;text-align:center;">';
+  html+='<tr><td colspan="13" style="background:#0b2a6b;color:white;font-weight:bold;font-size:14px;padding:10px;">AFOROS / CAUDAL - MACETAS ARANDANO</td></tr>';
+  html+='<tr style="background:#0b2a6b;color:white;font-weight:bold;">';
+  html+='<th rowspan="2" style="background:#0b2a6b;color:white;padding:8px;">VUELTA</th>';
+  html+='<th rowspan="2" style="background:#0b2a6b;color:white;padding:8px;">FECHA</th>';
+  html+='<th rowspan="2" style="background:#0b2a6b;color:white;padding:8px;">MODULO</th>';
+  html+='<th rowspan="2" style="background:#0b2a6b;color:white;padding:8px;">TURNO</th>';
+  html+='<th rowspan="2" style="background:#0b2a6b;color:white;padding:8px;">LOTE</th>';
+  html+='<th colspan="2" style="background:#0b2a6b;color:white;padding:8px;">PRESION VÁLVULA</th>';
+  html+='<th rowspan="2" style="background:#0b2a6b;color:white;padding:8px;">LINEA</th>';
+  html+='<th colspan="4" style="background:#0b2a6b;color:white;padding:8px;">AFORO CAUDAL (LPH)</th>';
+  html+='<th rowspan="2" style="background:#0b2a6b;color:white;padding:8px;">OBS</th>';
+  html+='</tr>';
+  html+='<tr style="background:#0b2a6b;color:white;font-weight:bold;">';
+  html+='<th style="background:#0b2a6b;color:white;padding:6px;">ANTES</th>';
+  html+='<th style="background:#0b2a6b;color:white;padding:6px;">DESPUES</th>';
+  html+='<th style="background:#0b2a6b;color:white;padding:6px;">A</th>';
+  html+='<th style="background:#0b2a6b;color:white;padding:6px;">B</th>';
+  html+='<th style="background:#0b2a6b;color:white;padding:6px;">C</th>';
+  html+='<th style="background:#0b2a6b;color:white;padding:6px;">D</th>';
+  html+='</tr>';
+  arr.forEach(x=>{
+    html+='<tr><td>'+getVueltaDeRegistro(x)+'</td><td>'+(x.fecha||'')+'</td><td>'+(x.modulo||'')+'</td><td>'+(x.turno||'')+'</td><td>'+(x.lote||'')+'</td><td>'+(x.presAntes||'')+'</td><td>'+(x.presDespues||'')+'</td><td>'+(x.linea||'')+'</td><td>'+(x.A||'')+'</td><td>'+(x.B||'')+'</td><td>'+(x.C||'')+'</td><td>'+(x.D||'')+'</td><td style="text-align:left;">'+(x.obs||'')+'</td></tr>';
+  });
+  html+='</table></body></html>';
+  let blob=new Blob([html],{type:'application/vnd.ms-excel'});
+  let link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download=nombreArchivo+'.xls';
+  document.body.appendChild(link); link.click(); link.remove();
+}
+function getDatosParaExcelTodo(){
+  let q=(document.getElementById('buscadorTodo').value||'').trim().toUpperCase();
+  let base=getBaseDatos(); let arr=[];
+  Object.keys(base).sort().forEach(mod=>{
+    Object.keys(base[mod]).sort().forEach(lot=>{
+      if(q && !mod.includes(q) && !lot.toUpperCase().includes(q)) return;
+      base[mod][lot].filter(esVisible).forEach(x=>{ arr.push({...x, modulo:mod, lote:lot}); });
+    });
+  });
+  arr.sort((a,b)=> (a.fecha||'').localeCompare(b.fecha||'') || (a.modulo||'').localeCompare(b.modulo||'') || (a.lote||'').localeCompare(b.lote||'') || Number(a.linea||0)-Number(b.linea||0) );
+  return arr;
+}
+function descargarExcelTodo(){
+  let arr=getDatosParaExcelTodo();
+  if(!arr.length){ alert('No hay datos para descargar'); return; }
+  descargarExcel(arr,'AFOROS_'+new Date().toISOString().slice(0,10));
+  alert('Excel descargado ✅ '+arr.length+' líneas. Ya lo puedes abrir en Excel, sale igualito a la foto.');
+}
+function descargarExcelCuadro(){
+  let arr=getDatos().filter(esVisible);
+  if(!arr.length){ alert('No hay datos para descargar'); return; }
+  descargarExcel(arr,'AFOROS_'+new Date().toISOString().slice(0,10));
+  alert('Excel descargado ✅ '+arr.length+' líneas. Ya lo puedes abrir en Excel, sale igualito a la foto.');
+}
 document.getElementById('listaModulos').innerHTML=modulos.map(modulo=>{const detalle=modulo==='E'?`<br><small>44.72 Ha - ${Object.keys(catalogo.E).length} Lotes</small>`:'';
 return `<button onclick="verLotes('${modulo}')" style="font-size:20px;padding:20px">📍 MÓDULO ${modulo} <span class="vueltaBadge">VUELTA ${getVuelta(modulo)}</span>${detalle}</button>`;}).join('');
 if(usuarioActual){document.getElementById('bienvenida').innerHTML='Hola '+usuarioActual+' 👋';actualizarVistaSegunRol();mostrarSplash();}
