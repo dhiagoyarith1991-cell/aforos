@@ -43,6 +43,7 @@ input.tab{padding:7px;font-size:13px;text-align:center}
 .tituloSplash{font-size:32px;font-weight:bold;letter-spacing:1px;margin:10px 0 4px}
 .duenoSplash{font-size:13px;opacity:0.9;margin-top:6px;letter-spacing:1px}
 .btnSplash{background:#ffcc00!important;color:#000!important;font-size:20px;font-weight:bold;padding:16px;border-radius:16px}
+.pendienteBox{background:#fff3cd;border:2px solid #ffcc00;border-radius:10px;padding:10px;margin:10px 0;font-size:13px;text-align:left}
 </style>
 </head>
 <body>
@@ -93,6 +94,7 @@ input.tab{padding:7px;font-size:13px;text-align:center}
 <div class="card"><h3 id="instruccionLotes">👆 Machuca el Lote para medir</h3><div id="resumen"></div><div id="listaLotes"></div>
 <button onclick="verCuadro(3)" style="background:#0b6e2f">📋 VER CUADRO COMPLETO</button>
 <button onclick="verTodo(3)" style="background:#7a3b8f">🗂️ VER TODO - BASE DE DATOS</button>
+<button onclick="limpiarTodoModulo()" style="background:#ff9800;color:#000">🧹 LIMPIAR FORMULARIO DE TODO EL MÓDULO - SOLO LO ESCRITO, NO BORRA LO GUARDADO</button>
 <button onclick="volver2()" style="background:#666">⬅️ VOLVER</button></div>
 </div>
 <div id="p4" style="display:none">
@@ -100,22 +102,24 @@ input.tab{padding:7px;font-size:13px;text-align:center}
 <div class="card">
 <h2 id="tituloLote"></h2>
 <div id="infoLote" style="text-align:center;font-weight:bold;background:#e8f5e9;padding:10px;border-radius:8px"></div>
+<div id="pendienteLote" class="pendienteBox"></div>
 <div class="datosLote">
-<div><label>📅 FECHA</label><input id="fecha" type="date"></div>
+<div><label>📅 FECHA</label><input id="fecha" type="date" oninput="guardarBorradorLote()"></div>
 <div><label>MÓDULO</label><input id="modulo" readonly></div>
 <div><label for="turno">TURNO</label><input id="turno" readonly></div>
 <div><label>LOTE</label><input id="loteTxt" readonly></div>
-<div><label>PRESIÓN VÁLVULA - ANTES</label><input id="presAntes" type="number" placeholder="Ej: 35"></div>
-<div><label>PRESIÓN VÁLVULA - DESPUÉS</label><input id="presDespues" type="number" placeholder="Ej: 14"></div>
+<div><label>PRESIÓN VÁLVULA - ANTES</label><input id="presAntes" type="number" placeholder="Ej: 35" oninput="guardarBorradorLote()"></div>
+<div><label>PRESIÓN VÁLVULA - DESPUÉS</label><input id="presDespues" type="number" placeholder="Ej: 14" oninput="guardarBorradorLote()"></div>
 </div>
-<label>OBSERVACIONES</label><input id="obs" placeholder="Ej: ...">
+<label>OBSERVACIONES</label><input id="obs" placeholder="Ej: ..." oninput="guardarBorradorLote()">
 <h3>✍️ Tus 2 líneas - Pon tu número de línea y tus caudales</h3>
+<div style="font-size:12px;color:#666;text-align:center">Si te falta C y D, solo completa C y D. Lo que ya escribiste queda guardado solo, aunque te salgas. Arriba ves lo que ya hizo la otra pareja.</div>
 <div class="scroll"><table><tr><th>LINEA<br>TU NÚMERO</th><th colspan="4">AFORO CAUDAL (LPH)</th><th>❌</th></tr><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th></th></tr><tbody id="filasLineas"></tbody></table></div>
 <button onclick="agregarLinea()" style="background:#0b6e2f">➕ AGREGAR OTRA LÍNEA SI HAY MÁS</button>
 <button onclick="guardarLote()">GUARDAR LOTE COMPLETO ✅</button>
-<button onclick="volver3()" style="background:#666">⬅️ VOLVER SIN GUARDAR</button>
+<button onclick="volver3()" style="background:#666">⬅️ VOLVER SIN GUARDAR - LO ESCRITO QUEDA GUARDADO SOLO</button>
 <div id="avance" style="text-align:center;font-weight:bold;margin-top:10px"></div>
-<h3>📋 Ya medido en este lote - Vuelta actual</h3>
+<h3>📋 Ya medido en este lote - Vuelta actual - Lo de las 2 parejas</h3>
 <div class="scroll"><div id="historialLote"></div></div>
 </div>
 </div>
@@ -189,10 +193,46 @@ function getVuelta(mod){let v=getVueltas();return v[mod]||1;}
 function setVuelta(mod,num){let v=getVueltas();v[mod]=num;localStorage.setItem('vueltaPorModulo',JSON.stringify(v));}
 function getVueltaDeRegistro(r){return r.vuelta||r.ciclo||1;}
 function getBorradores(){try{return JSON.parse(localStorage.getItem('borradorLotes')||'{}')}catch(e){return {}}}
-function guardarBorradorLote(){let b=getBorradores();let filas=[];document.querySelectorAll('#filasLineas tr').forEach(fila=>{filas.push({linea:fila.querySelector('.fLinea').value,A:fila.querySelector('.fA').value,B:fila.querySelector('.fB').value,C:fila.querySelector('.fC').value,D:fila.querySelector('.fD').value});});b[moduloActual+'_'+loteActual]={presAntes:document.getElementById('presAntes').value,presDespues:document.getElementById('presDespues').value,obs:document.getElementById('obs').value,fecha:document.getElementById('fecha').value,filas:filas};localStorage.setItem('borradorLotes',JSON.stringify(b));}
-function cargarBorradorLote(){let d=getBorradores()[moduloActual+'_'+loteActual];if(!d) return;document.getElementById('presAntes').value=d.presAntes||'';document.getElementById('presDespues').value=d.presDespues||'';document.getElementById('obs').value=d.obs||'';if(d.fecha) document.getElementById('fecha').value=d.fecha;if(d.filas&&d.filas.length){document.getElementById('filasLineas').innerHTML='';d.filas.forEach(f=>{crearFila();let tr=document.getElementById('filasLineas').lastElementChild;tr.querySelector('.fLinea').value=f.linea||'';tr.querySelector('.fA').value=f.A||'';tr.querySelector('.fB').value=f.B||'';tr.querySelector('.fC').value=f.C||'';tr.querySelector('.fD').value=f.D||'';});}}
-function limpiarCamposLote(){if(!confirm('¿Limpiar lo escrito en este lote? Lo guardado en VER TODO y NUBE NO se borra.')) return;let b=getBorradores();delete b[moduloActual+'_'+loteActual];localStorage.setItem('borradorLotes',JSON.stringify(b));document.getElementById('presAntes').value='';document.getElementById('presDespues').value='';document.getElementById('obs').value='';document.getElementById('filasLineas').innerHTML='';crearFila();crearFila();alert('Limpio ✅ Lo guardado sigue en VER TODO.');}
-function limpiarTodoModulo(){if(!confirm('¿Limpiar TODO lo escrito del módulo '+moduloActual+'? NO borra lo guardado en VER TODO ni NUBE.')) return;let b=getBorradores();Object.keys(b).forEach(k=>{if(k.startsWith(moduloActual+'_')) delete b[k];});localStorage.setItem('borradorLotes',JSON.stringify(b));alert('Módulo limpio ✅ Puedes volver a escribir. Lo guardado sigue intacto.');mostrar();}
+function guardarBorradorLote(){
+  if(!moduloActual||!loteActual) return;
+  let b=getBorradores();let filas=[];
+  document.querySelectorAll('#filasLineas tr').forEach(fila=>{filas.push({linea:fila.querySelector('.fLinea').value,A:fila.querySelector('.fA').value,B:fila.querySelector('.fB').value,C:fila.querySelector('.fC').value,D:fila.querySelector('.fD').value});});
+  b[moduloActual+'_'+loteActual]={presAntes:document.getElementById('presAntes').value,presDespues:document.getElementById('presDespues').value,obs:document.getElementById('obs').value,fecha:document.getElementById('fecha').value,filas:filas};
+  localStorage.setItem('borradorLotes',JSON.stringify(b));
+}
+function cargarBorradorLote(){
+  let d=getBorradores()[moduloActual+'_'+loteActual];
+  if(d){
+    document.getElementById('presAntes').value=d.presAntes||'';
+    document.getElementById('presDespues').value=d.presDespues||'';
+    document.getElementById('obs').value=d.obs||'';
+    if(d.fecha) document.getElementById('fecha').value=d.fecha;
+    if(d.filas&&d.filas.length){document.getElementById('filasLineas').innerHTML='';d.filas.forEach(f=>{crearFila();let tr=document.getElementById('filasLineas').lastElementChild;tr.querySelector('.fLinea').value=f.linea||'';tr.querySelector('.fA').value=f.A||'';tr.querySelector('.fB').value=f.B||'';tr.querySelector('.fC').value=f.C||'';tr.querySelector('.fD').value=f.D||'';});}
+    return true;
+  }
+  let v=getVuelta(moduloActual);
+  let incompletos=getDatos().filter(r=>esDelModuloActual(r)&&esDelLote(r,loteActual)&&getVueltaDeRegistro(r)===v&&['A','B','C','D'].some(k=>!(r[k]||'').toString().trim()));
+  if(incompletos.length){
+    let r=incompletos[0];
+    document.getElementById('presAntes').value=r.presAntes||'';
+    document.getElementById('presDespues').value=r.presDespues||'';
+    document.getElementById('obs').value=r.obs||'';
+    document.getElementById('filasLineas').innerHTML='';crearFila();
+    let tr=document.getElementById('filasLineas').lastElementChild;
+    tr.querySelector('.fLinea').value=r.linea||'';tr.querySelector('.fA').value=r.A||'';tr.querySelector('.fB').value=r.B||'';tr.querySelector('.fC').value=r.C||'';tr.querySelector('.fD').value=r.D||'';
+    if(incompletos.length>1){incompletos.slice(1).forEach(r2=>{crearFila();let tr2=document.getElementById('filasLineas').lastElementChild;tr2.querySelector('.fLinea').value=r2.linea||'';tr2.querySelector('.fA').value=r2.A||'';tr2.querySelector('.fB').value=r2.B||'';tr2.querySelector('.fC').value=r2.C||'';tr2.querySelector('.fD').value=r2.D||'';});}
+    guardarBorradorLote();
+    return true;
+  }
+  return false;
+}
+function limpiarTodoModulo(){
+  if(!confirm('¿Limpiar el formulario de TODO el módulo '+moduloActual+'? Solo se borra lo escrito en los formularios. NO borra lo guardado en VER TODO ni NUBE. Así puedes entrar limpio a la 2da vuelta.')) return;
+  let b=getBorradores();Object.keys(b).forEach(k=>{if(k.startsWith(moduloActual+'_')) delete b[k];});
+  localStorage.setItem('borradorLotes',JSON.stringify(b));
+  alert('Módulo limpio ✅ Solo formularios. Lo guardado sigue intacto. Ya puedes entrar a la 2da vuelta.');
+  mostrar();
+}
 function mostrarPantalla(n){['p1','p2','p3','p4','p5','p6','pSplash'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById('p'+n).style.display='block';}
 function mostrarSplash(){['p1','p2','p3','p4','p5','p6'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById('pSplash').style.display='block';document.getElementById('bienvenidaSplash').textContent='Hola '+usuarioActual+' 👋';}
 function irALotes(){actualizarVistaSegunRol();mostrarPantalla(2);}
@@ -200,21 +240,60 @@ function actualizarVistaSegunRol(){document.getElementById('zonaAdmin').style.di
 function entrar(){let u=document.getElementById('usuario').value.trim().toLowerCase();let c=document.getElementById('clave').value.trim();let users=getUsuarios();if(!u||!c){document.getElementById('errorLogin').innerHTML='Escribe usuario y contraseña';return;}if(users[u]&&users[u]==c){usuarioActual=u;localStorage.setItem('usuarioRiego',u);document.getElementById('bienvenida').innerHTML='Hola '+u+' 👋';document.getElementById('errorLogin').innerHTML='';actualizarVistaSegunRol();mostrarSplash();}else{document.getElementById('errorLogin').innerHTML='❌ Usuario no autorizado. Pídele al administrador';}}
 function salir(){detenerCrono();localStorage.removeItem('usuarioRiego');usuarioActual='';document.getElementById('usuario').value='';document.getElementById('clave').value='';document.getElementById('zonaAdmin').style.display='none';document.getElementById('zonaVisor').style.display='none';document.getElementById('listaModulos').style.display='block';mostrarPantalla(1);}
 function verLotes(modulo){moduloActual=modulo;document.getElementById('top3').textContent='Usuario: '+usuarioActual+' | Módulo '+modulo+' | VUELTA '+getVuelta(modulo);volver3();}
-function volver2(){detenerCrono();mostrarPantalla(2);}
-function volver3(){detenerCrono();mostrarPantalla(3);mostrar();}
-function crearFila(){let tr=document.createElement('tr');tr.innerHTML=`<td><input class="tab fLinea" type="number" placeholder="Tu línea"></td><td><input class="tab fA" type="number" step="0.1" placeholder="A"></td><td><input class="tab fB" type="number" step="0.1" placeholder="B"></td><td><input class="tab fC" type="number" step="0.1" placeholder="C"></td><td><input class="tab fD" type="number" step="0.1" placeholder="D"></td><td><button onclick="this.parentElement.parentElement.remove()" style="background:#c0392b;padding:8px">X</button></td>`;document.getElementById('filasLineas').appendChild(tr);}
+function volver2(){detenerCrono();guardarBorradorLote();mostrarPantalla(2);}
+function volver3(){detenerCrono();guardarBorradorLote();mostrarPantalla(3);mostrar();}
+function crearFila(){let tr=document.createElement('tr');tr.innerHTML=`<td><input class="tab fLinea" type="number" placeholder="Tu línea" oninput="guardarBorradorLote()"></td><td><input class="tab fA" type="number" step="0.1" placeholder="A" oninput="guardarBorradorLote()"></td><td><input class="tab fB" type="number" step="0.1" placeholder="B" oninput="guardarBorradorLote()"></td><td><input class="tab fC" type="number" step="0.1" placeholder="C" oninput="guardarBorradorLote()"></td><td><input class="tab fD" type="number" step="0.1" placeholder="D" oninput="guardarBorradorLote()"></td><td><button onclick="this.parentElement.parentElement.remove();guardarBorradorLote()" style="background:#c0392b;padding:8px">X</button></td>`;document.getElementById('filasLineas').appendChild(tr);}
 function agregarLinea(){if(esVisor()){alert('👀 Solo Ver - No puedes agregar líneas');return;}crearFila();}
 function formatearHectareas(ha){const redondeado=ha.toFixed(2);return Number(redondeado)===ha?redondeado:String(ha);}
-function abrirLote(lote){loteActual=lote;const datosLote=catalogo[moduloActual][lote];document.getElementById('top4').textContent='Usuario: '+usuarioActual+' | Módulo '+moduloActual+' | VUELTA '+getVuelta(moduloActual);document.getElementById('tituloLote').textContent='Lote '+datosLote.nombre+' - VUELTA '+getVuelta(moduloActual);document.getElementById('infoLote').textContent=[formatearHectareas(datosLote.ha)+' Ha',datosLote.v,datosLote.sistema].filter(Boolean).join(' | ');document.getElementById('fecha').value=new Date().toISOString().slice(0,10);document.getElementById('modulo').value=moduloActual;document.getElementById('turno').value=datosLote.t;document.getElementById('loteTxt').value=datosLote.nombre;document.getElementById('presAntes').value='';document.getElementById('presDespues').value='';document.getElementById('obs').value='';document.getElementById('filasLineas').innerHTML='';crearFila();crearFila();mostrarPantalla(4);mostrarHistorialLote();if(!esVisor()) mostrarCrono();}
+function abrirLote(lote){
+  loteActual=lote;const datosLote=catalogo[moduloActual][lote];
+  document.getElementById('top4').textContent='Usuario: '+usuarioActual+' | Módulo '+moduloActual+' | VUELTA '+getVuelta(moduloActual);
+  document.getElementById('tituloLote').textContent='Lote '+datosLote.nombre+' - VUELTA '+getVuelta(moduloActual);
+  document.getElementById('infoLote').textContent=[formatearHectareas(datosLote.ha)+' Ha',datosLote.v,datosLote.sistema].filter(Boolean).join(' | ');
+  document.getElementById('fecha').value=new Date().toISOString().slice(0,10);
+  document.getElementById('modulo').value=moduloActual;document.getElementById('turno').value=datosLote.t;document.getElementById('loteTxt').value=datosLote.nombre;
+  document.getElementById('presAntes').value='';document.getElementById('presDespues').value='';document.getElementById('obs').value='';
+  document.getElementById('filasLineas').innerHTML='';crearFila();crearFila();
+  cargarBorradorLote();
+  mostrarPantalla(4);mostrarHistorialLote();mostrarPendienteLote();
+  if(!esVisor()) mostrarCrono();
+}
+function mostrarPendienteLote(){
+  let v=getVuelta(moduloActual);
+  // AHORA TODAS LAS PAREJAS VEN TODO EL LOTE, NO SOLO LO SUYO
+  let arr=getDatos().filter(r=>esDelModuloActual(r)&&esDelLote(r,loteActual)&&getVueltaDeRegistro(r)===v);
+  let el=document.getElementById('pendienteLote');
+  if(arr.length>=2){el.innerHTML='🟢 <b>Lote completo - Ya tiene '+arr.length+' líneas - No falta nada</b><br>'+arr.map(r=>'✅ Línea '+r.linea+' por '+(r.nombre||'')+' : A '+(r.A||'-')+' / B '+(r.B||'-')+' / C '+(r.C||'-')+' / D '+(r.D||'-')).join('<br>');el.style.background='#d4edda';el.style.borderColor='#0b6e2f';}
+  else if(arr.length===1){
+    let r=arr[0];let faltan=['A','B','C','D'].filter(k=>!(r[k]||'').toString().trim());
+    el.innerHTML='🟡 <b>Te falta 1 línea - Este lote tiene 1 de 2 - Lo de las 2 parejas</b><br>✅ Ya está: Línea '+r.linea+' por '+(r.nombre||'')+' : A '+(r.A||'-')+' / B '+(r.B||'-')+' / C '+(r.C||'-')+' / D '+(r.D||'-')+(faltan.length?'<br>⚠️ En esa línea te falta completar: <b>'+faltan.join(', ')+'</b>':'')+'<br>❌ Falta: 1 línea más por medir - La otra pareja ya hizo la suya, ahora te toca a ti';
+    el.style.background='#fff3cd';el.style.borderColor='#ffcc00';
+  } else {
+    let b=getBorradores()[moduloActual+'_'+loteActual];
+    if(b&&b.filas&&b.filas.some(f=>f.linea||f.A||f.B||f.C||f.D)){el.innerHTML='🟡 <b>Tienes algo escrito a medias - Sigue donde lo dejaste</b><br>✏️ Lo que escribiste quedó guardado solo. Solo completa lo que falta y dale GUARDAR.';el.style.background='#fff3cd';el.style.borderColor='#ffcc00';}
+    else{el.innerHTML='🔴 <b>Falta todo - Este lote tiene 0 de 2 líneas</b><br>Escribe tus 2 líneas y la presión. La otra pareja va a ver lo que tú hagas.';el.style.background='#f8d7da';el.style.borderColor='#c0392b';}
+  }
+}
 function getDatos(){return JSON.parse(localStorage.getItem('riegoE11')||'[]');}
 function esDelModuloActual(registro){return (registro.modulo||'E')===moduloActual;}
 function esDelLote(registro,lote){return (registro.loteId||registro.lote)===lote;}
 function getBaseDatos(){try{return JSON.parse(localStorage.getItem('riegoBaseDatos')||'{}')}catch(e){return {}}}
 function guardarEnBaseDatos(nuevos){let base=getBaseDatos();nuevos.forEach(r=>{let mod=r.modulo||'E';let lot=r.lote||'';if(!base[mod]) base[mod]={};if(!base[mod][lot]) base[mod][lot]=[];base[mod][lot]=base[mod][lot].filter(x=>!(getVueltaDeRegistro(x)===r.vuelta&&x.fecha===r.fecha&&String(x.linea)===String(r.linea)));base[mod][lot].push(r);});localStorage.setItem('riegoBaseDatos',JSON.stringify(base));}
-function guardarLote(){if(esVisor()){alert('👀 Modo Solo Ver - No puedes guardar.');return;}const fecha=document.getElementById('fecha').value;const presAntes=document.getElementById('presAntes').value;const presDespues=document.getElementById('presDespues').value;const obs=document.getElementById('obs').value;const datosLote=catalogo[moduloActual][loteActual];const vueltaActual=getVuelta(moduloActual);let arr=getDatos();let guardados=0;let nuevosParaBase=[];document.querySelectorAll('#filasLineas tr').forEach(fila=>{const linea=fila.querySelector('.fLinea').value;const caudales=Object.fromEntries(['A','B','C','D'].map(campo=>[campo,fila.querySelector('.f'+campo).value]));if(linea&&Object.values(caudales).some(Boolean)){arr=arr.filter(registro=>!(esDelModuloActual(registro)&&esDelLote(registro,loteActual)&&registro.linea==linea&&getVueltaDeRegistro(registro)===vueltaActual));const identidadLote=loteActual===datosLote.nombre?{}:{loteId:loteActual};let nuevoReg={fecha,modulo:moduloActual,turno:datosLote.t,lote:datosLote.nombre,...identidadLote,ha:datosLote.ha,variedad:datosLote.v,presAntes,presDespues,linea,...caudales,obs,nombre:usuarioActual,vuelta:vueltaActual,ciclo:vueltaActual};arr.push(nuevoReg);nuevosParaBase.push(nuevoReg);guardados++;}});if(!guardados){alert('Falta poner tu número de línea y al menos un caudal');return;}localStorage.setItem('riegoE11',JSON.stringify(arr));guardarEnBaseDatos(nuevosParaBase);enviarANube(nuevosParaBase);let lotesTotales=Object.keys(catalogo[moduloActual]||{});let completos=lotesTotales.filter(l=>{let c=arr.filter(r=>esDelModuloActual(r)&&esDelLote(r,l)&&getVueltaDeRegistro(r)===vueltaActual).length;return c>=2;}).length;if(lotesTotales.length>0&&completos>=lotesTotales.length){alert('🎉 MÓDULO '+moduloActual+' COMPLETO - VUELTA '+vueltaActual+' TERMINADA ✅\nAhora empieza VUELTA '+(vueltaActual+1));setVuelta(moduloActual,vueltaActual+1);}else{alert('Guardado Lote '+datosLote.nombre+' COMPLETO ✅ - '+guardados+' líneas - VUELTA '+vueltaActual);}detenerCrono();volver3();}
+function guardarLote(){
+  if(esVisor()){alert('👀 Modo Solo Ver - No puedes guardar.');return;}
+  const fecha=document.getElementById('fecha').value;const presAntes=document.getElementById('presAntes').value;const presDespues=document.getElementById('presDespues').value;const obs=document.getElementById('obs').value;const datosLote=catalogo[moduloActual][loteActual];const vueltaActual=getVuelta(moduloActual);
+  let arr=getDatos();let guardados=0;let nuevosParaBase=[];
+  document.querySelectorAll('#filasLineas tr').forEach(fila=>{const linea=fila.querySelector('.fLinea').value;const caudales=Object.fromEntries(['A','B','C','D'].map(campo=>[campo,fila.querySelector('.f'+campo).value]));if(linea&&Object.values(caudales).some(Boolean)){arr=arr.filter(registro=>!(esDelModuloActual(registro)&&esDelLote(registro,loteActual)&&registro.linea==linea&&getVueltaDeRegistro(registro)===vueltaActual));const identidadLote=loteActual===datosLote.nombre?{}:{loteId:loteActual};let nuevoReg={fecha,modulo:moduloActual,turno:datosLote.t,lote:datosLote.nombre,...identidadLote,ha:datosLote.ha,variedad:datosLote.v,presAntes,presDespues,linea,...caudales,obs,nombre:usuarioActual,vuelta:vueltaActual,ciclo:vueltaActual};arr.push(nuevoReg);nuevosParaBase.push(nuevoReg);guardados++;}});
+  if(!guardados){alert('Falta poner tu número de línea y al menos un caudal');return;}
+  localStorage.setItem('riegoE11',JSON.stringify(arr));guardarEnBaseDatos(nuevosParaBase);enviarANube(nuevosParaBase);
+  let b=getBorradores();delete b[moduloActual+'_'+loteActual];localStorage.setItem('borradorLotes',JSON.stringify(b));
+  let lotesTotales=Object.keys(catalogo[moduloActual]||{});let completos=lotesTotales.filter(l=>{let c=arr.filter(r=>esDelModuloActual(r)&&esDelLote(r,l)&&getVueltaDeRegistro(r)===vueltaActual).length;return c>=2;}).length;
+  if(lotesTotales.length>0&&completos>=lotesTotales.length){alert('🎉 MÓDULO '+moduloActual+' COMPLETO - VUELTA '+vueltaActual+' TERMINADA ✅\nAhora empieza VUELTA '+(vueltaActual+1));setVuelta(moduloActual,vueltaActual+1);}else{alert('Guardado Lote '+datosLote.nombre+' COMPLETO ✅ - '+guardados+' líneas - VUELTA '+vueltaActual);}
+  detenerCrono();volver3();
+}
 function tablaHTML(arr){let h='<table><tr><th colspan="13">AFOROS / CAUDAL - MACETAS ARANDANO</th></tr><tr><th>VUELTA</th><th>FECHA</th><th>MODULO</th><th>TURNO</th><th>LOTE</th><th colspan="2">PRESION VÁLVULA</th><th>LINEA</th><th colspan="4">AFORO CAUDAL (LPH)</th><th>OBS</th></tr><tr><th></th><th></th><th></th><th></th><th></th><th>ANTES</th><th>DESPUES</th><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th></th></tr>';arr.forEach(x=>{h+=`<tr><td>${getVueltaDeRegistro(x)}</td><td>${x.fecha||''}</td><td>${x.modulo||'E'}</td><td>${x.turno||''}</td><td>${x.lote||''}</td><td>${x.presAntes||''}</td><td>${x.presDespues||''}</td><td>${x.linea||''}</td><td>${x.A||''}</td><td>${x.B||''}</td><td>${x.C||''}</td><td>${x.D||''}</td><td>${x.obs||''}</td></tr>`;});h+='</table>';return h;}
-function mostrarHistorialLote(){let v=getVuelta(moduloActual);let arr=getDatos().filter(registro=>esDelModuloActual(registro)&&esDelLote(registro,loteActual)&&getVueltaDeRegistro(registro)===v).filter(esVisible);document.getElementById('avance').innerHTML=`VUELTA ${v} - Este lote tiene ${arr.length} líneas medidas`;document.getElementById('historialLote').innerHTML=arr.length?tablaHTML(arr):'Aún no hay medidas en este lote en esta vuelta';}
-function mostrar(){const lotes=Object.keys(catalogo[moduloActual]||{});const listaLotes=document.getElementById('listaLotes');const resumen=document.getElementById('resumen');document.getElementById('instruccionLotes').hidden=!lotes.length;if(!lotes.length){resumen.innerHTML='';listaLotes.textContent='Aún no hay lotes en el catálogo de este módulo.';return;}const vueltaActual=getVuelta(moduloActual);const registros=getDatos().filter(r=>esDelModuloActual(r)&&getVueltaDeRegistro(r)===vueltaActual).filter(esVisible);let terminados=0;let enProceso=0;const cabecera='<div class="columnasLote cabeceraLotes"><span>LOTE</span><span>Ha</span><span>VARIEDAD</span><span>TURNO</span></div>';listaLotes.innerHTML=cabecera+lotes.map(lote=>{const datosLote=catalogo[moduloActual][lote];const hectareas=formatearHectareas(datosLote.ha);const cantidad=registros.filter(registro=>esDelLote(registro,lote)).length;let estado,clase,icono;if(cantidad>=2){terminados++;estado='TERMINADO';clase='verde';icono='🟢';}else if(cantidad>0){enProceso++;estado='EN PROCESO';clase='amarillo';icono='🟡';}else{estado='FALTA';clase='rojo';icono='🔴';}return `<button type="button" class="columnasLote lote ${clase}" onclick="abrirLote('${lote}')"><span>${datosLote.nombre}</span><span>${hectareas}</span><span>${datosLote.v}</span><span>${datosLote.t}</span><span class="estadoLote">${icono} ${estado} - ${cantidad}/2 líneas</span></button>`;}).join('');const faltan=lotes.length-terminados-enProceso;resumen.innerHTML=`<b>🔄 VUELTA ${vueltaActual} | 🟢 Terminados: ${terminados} | 🟡 En Proceso: ${enProceso} | 🔴 Faltan: ${faltan}</b>`;}
+function mostrarHistorialLote(){let v=getVuelta(moduloActual);let arr=getDatos().filter(registro=>esDelModuloActual(registro)&&esDelLote(registro,loteActual)&&getVueltaDeRegistro(registro)===v);document.getElementById('avance').innerHTML=`VUELTA ${v} - Este lote tiene ${arr.length} líneas medidas - De las 2 parejas`;document.getElementById('historialLote').innerHTML=arr.length?tablaHTML(arr):'Aún no hay medidas en este lote en esta vuelta';}
+function mostrar(){const lotes=Object.keys(catalogo[moduloActual]||{});const listaLotes=document.getElementById('listaLotes');const resumen=document.getElementById('resumen');document.getElementById('instruccionLotes').hidden=!lotes.length;if(!lotes.length){resumen.innerHTML='';listaLotes.textContent='Aún no hay lotes en el catálogo de este módulo.';return;}const vueltaActual=getVuelta(moduloActual);const registros=getDatos().filter(r=>esDelModuloActual(r)&&getVueltaDeRegistro(r)===vueltaActual);let terminados=0;let enProceso=0;const cabecera='<div class="columnasLote cabeceraLotes"><span>LOTE</span><span>Ha</span><span>VARIEDAD</span><span>TURNO</span></div>';listaLotes.innerHTML=cabecera+lotes.map(lote=>{const datosLote=catalogo[moduloActual][lote];const hectareas=formatearHectareas(datosLote.ha);const cantidad=registros.filter(registro=>esDelLote(registro,lote)).length;let estado,clase,icono;if(cantidad>=2){terminados++;estado='TERMINADO';clase='verde';icono='🟢';}else if(cantidad>0){enProceso++;estado='EN PROCESO';clase='amarillo';icono='🟡';}else{estado='FALTA';clase='rojo';icono='🔴';}return `<button type="button" class="columnasLote lote ${clase}" onclick="abrirLote('${lote}')"><span>${datosLote.nombre}</span><span>${hectareas}</span><span>${datosLote.v}</span><span>${datosLote.t}</span><span class="estadoLote">${icono} ${estado} - ${cantidad}/2 líneas</span></button>`;}).join('');const faltan=lotes.length-terminados-enProceso;resumen.innerHTML=`<b>🔄 VUELTA ${vueltaActual} | 🟢 Terminados: ${terminados} | 🟡 En Proceso: ${enProceso} | 🔴 Faltan: ${faltan} - Contando las 2 parejas</b>`;}
 function verCuadro(origen){origenCuadro=origen;let arr=getDatos().filter(esVisible);document.getElementById('textoPermisoCuadro').textContent=esDueno()?'👑 VISTA DUEÑO - VES TODO':esVisor()?'👀 VISTA SUPERVISIÓN - VES TODO':'👤 SOLO TUS EVALUACIONES - '+usuarioActual;document.getElementById('cuadroCompleto').innerHTML=arr.length?tablaHTML(arr):'Aún no hay medidas';mostrarPantalla(5);}
 function volverDeCuadro(){if(origenCuadro===3){volver3();}else{volver2();}}
 function copiarCuadro(){let arr=getDatos().filter(esVisible);let txt='AFOROS / CAUDAL\nVUELTA | FECHA | MODULO | TURNO | LOTE | ANTES | DESPUES | LINEA | A | B | C | D | OBS\n';arr.forEach(x=>{txt+=`${getVueltaDeRegistro(x)} | ${x.fecha} | ${x.modulo} | ${x.turno} | ${x.lote} | ${x.presAntes} | ${x.presDespues} | ${x.linea} | ${x.A} | ${x.B} | ${x.C} | ${x.D} | ${x.obs||''}\n`;});navigator.clipboard.writeText(txt).then(()=>alert('Copiado ✅ Ahora pégalo en WhatsApp o Excel'));}
