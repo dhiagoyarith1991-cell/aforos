@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AFOROS CAUDAL - APP</title>
 <meta name="theme-color" content="#0b2a6b">
-  <link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json">
 <style>
 body{font-family:Arial;background:#f5f5f5;padding:0;margin:0}
 .card{background:white;padding:14px;border-radius:16px;margin:12px}
@@ -156,105 +156,32 @@ function esVisor(){return VISUALIZADORES.includes(usuarioActual);}
 function esVisible(r){ if(esDueno()||esVisor()) return true; return (r.nombre||'')===usuarioActual; }
 function actualizarEstadoNube(msg){ let e=document.getElementById('estadoNube'); if(e) e.textContent=msg||''; }
 async function enviarANube(registros){
-  try{
-    let cola=JSON.parse(localStorage.getItem('colaNube')||'[]');
-    cola=cola.concat(registros);
-    localStorage.setItem('colaNube',JSON.stringify(cola));
-  }catch(e){}
-  if(!CLOUD_URL) { actualizarEstadoNube('☁️ Guardado en celular. Cuando pongas el enlace de nube, se sincronizará solo.'); return; }
-  try{
-    await fetch(CLOUD_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({registros:registros,usuario:usuarioActual})});
-    localStorage.setItem('colaNube','[]');
-    actualizarEstadoNube('☁️ Sincronizado con nube ✅');
-  }catch(e){ actualizarEstadoNube('☁️ Sin internet - guardado en celular, se subirá cuando haya señal'); }
+  try{let cola=JSON.parse(localStorage.getItem('colaNube')||'[]');cola=cola.concat(registros);localStorage.setItem('colaNube',JSON.stringify(cola));}catch(e){}
+  if(!CLOUD_URL){actualizarEstadoNube('☁️ Guardado en celular.');return;}
+  try{await fetch(CLOUD_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({registros:registros,usuario:usuarioActual})});localStorage.setItem('colaNube','[]');actualizarEstadoNube('☁️ Sincronizado con nube ✅');}catch(e){actualizarEstadoNube('☁️ Sin internet - guardado en celular');}
 }
 async function bajarDeNube(){
   if(!CLOUD_URL) return 0;
-  try{
-    let resp = await fetch(CLOUD_URL);
-    let data = await resp.json();
-    let regs = data.registros || [];
-    if(!regs.length) return 0;
-    regs = regs.map(function(r){
-      return {fecha:String(r.fecha||'').slice(0,10), modulo:r.modulo||'E', turno:r.turno||'', lote:r.lote||'', ha:r.ha||'', variedad:r.variedad||'', presAntes:String(r.presAntes||''), presDespues:String(r.presDespues||''), linea:String(r.linea||''), A:String(r.A||''), B:String(r.B||''), C:String(r.C||''), D:String(r.D||''), obs:r.obs||'', nombre:r.nombre||'', vuelta:Number(r.vuelta||r.ciclo||1), ciclo:Number(r.vuelta||r.ciclo||1)};
-    });
-    guardarEnBaseDatos(regs);
-    let arr = getDatos();
-    regs.forEach(function(r){
-      let existe = arr.some(function(x){ return x.fecha===r.fecha && x.modulo===r.modulo && x.lote===r.lote && String(x.linea)===String(r.linea) && getVueltaDeRegistro(x)===r.vuelta; });
-      if(!existe) arr.push(r);
-    });
-    localStorage.setItem('riegoE11', JSON.stringify(arr));
-    return regs.length;
-  }catch(e){ return 0; }
+  try{let resp=await fetch(CLOUD_URL);let data=await resp.json();let regs=data.registros||[];if(!regs.length) return 0;
+  regs=regs.map(function(r){return {fecha:String(r.fecha||'').slice(0,10),modulo:r.modulo||'E',turno:r.turno||'',lote:r.lote||'',ha:r.ha||'',variedad:r.variedad||'',presAntes:String(r.presAntes||''),presDespues:String(r.presDespues||''),linea:String(r.linea||''),A:String(r.A||''),B:String(r.B||''),C:String(r.C||''),D:String(r.D||''),obs:r.obs||'',nombre:r.nombre||'',vuelta:Number(r.vuelta||r.ciclo||1),ciclo:Number(r.vuelta||r.ciclo||1)};});
+  guardarEnBaseDatos(regs);let arr=getDatos();regs.forEach(function(r){let existe=arr.some(function(x){return x.fecha===r.fecha&&x.modulo===r.modulo&&x.lote===r.lote&&String(x.linea)===String(r.linea)&&getVueltaDeRegistro(x)===r.vuelta;});if(!existe) arr.push(r);});localStorage.setItem('riegoE11',JSON.stringify(arr));return regs.length;}catch(e){return 0;}
 }
 async function sincronizarNube(){
-  if(!CLOUD_URL){ alert('☁️ Todavía no hay enlace de nube.'); return; }
-  actualizarEstadoNube('☁️ Sincronizando... subiendo y bajando...');
-  let cola=[]; try{cola=JSON.parse(localStorage.getItem('colaNube')||'[]')}catch(e){cola=[]}
-  if(cola.length){
-    try{ await fetch(CLOUD_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({registros:cola,usuario:usuarioActual})}); localStorage.setItem('colaNube','[]'); }catch(e){}
-  }
-  let totalNube = await bajarDeNube();
-  actualizarEstadoNube('☁️ Sincronizado ✅ - Nube tiene '+totalNube+' registros');
-  alert('☁️ Sincronizado ✅\n\nYa bajé '+totalNube+' registros de la nube.\nAhora en VER TODO vas a ver lo de todos, sin WhatsApp.');
-  filtrarTodo();
+  if(!CLOUD_URL){alert('☁️ Todavía no hay enlace de nube.');return;}
+  actualizarEstadoNube('☁️ Sincronizando...');
+  let cola=[];try{cola=JSON.parse(localStorage.getItem('colaNube')||'[]')}catch(e){cola=[]}
+  if(cola.length){try{await fetch(CLOUD_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({registros:cola,usuario:usuarioActual})});localStorage.setItem('colaNube','[]');}catch(e){}}
+  let totalNube=await bajarDeNube();actualizarEstadoNube('☁️ Sincronizado ✅ - Nube tiene '+totalNube+' registros');alert('☁️ Sincronizado ✅\n\nYa bajé '+totalNube+' registros de la nube.');filtrarTodo();
 }
 let cronoSegundos=36;let cronoInterval=null;let cronoCorriendo=false;let audioCtx=null;
-function sonarPitido(frecuencia,duracion,volumen){
-  try{
-    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state==='suspended') audioCtx.resume();
-    let osc=audioCtx.createOscillator();let gain=audioCtx.createGain();
-    osc.connect(gain);gain.connect(audioCtx.destination);
-    osc.frequency.value=frecuencia;osc.type='square';
-    gain.gain.value=volumen||0.8;
-    osc.start();setTimeout(()=>{osc.stop();},duracion);
-  }catch(e){}
-}
-function sonarAlarmaFinal(){
-  sonarPitido(2500,300,1);
-  setTimeout(()=>sonarPitido(2500,300,1),400);
-  setTimeout(()=>sonarPitido(2500,500,1),800);
-  if(navigator.vibrate) navigator.vibrate([300,100,300,100,500]);
-}
-function mostrarCrono(){
-  clearInterval(cronoInterval);cronoCorriendo=false;cronoSegundos=36;
-  document.getElementById('tiempoCrono').textContent='36';
-  document.getElementById('cronometroFlotante').classList.remove('alerta');
-  document.getElementById('cronometroFlotante').style.display='flex';
-  document.getElementById('btnIniciarCrono').textContent='▶️ INICIAR';
-}
-function iniciarCrono(){
-  if(cronoCorriendo) return;
-  if(cronoSegundos<=0) cronoSegundos=36;
-  cronoCorriendo=true;
-  document.getElementById('btnIniciarCrono').textContent='⏳ CORRIENDO...';
-  clearInterval(cronoInterval);
-  cronoInterval=setInterval(()=>{
-    cronoSegundos--;
-    document.getElementById('tiempoCrono').textContent=cronoSegundos;
-    if(cronoSegundos<=5 && cronoSegundos>0){
-      document.getElementById('cronometroFlotante').classList.add('alerta');
-      sonarPitido(2500,120,0.8);
-    }
-    if(cronoSegundos<=0){
-      clearInterval(cronoInterval);cronoCorriendo=false;
-      document.getElementById('tiempoCrono').textContent='0';
-      document.getElementById('btnIniciarCrono').textContent='▶️ INICIAR';
-      sonarAlarmaFinal();
-    }
-  },1000);
-}
-function pararCrono(){
-  clearInterval(cronoInterval);cronoCorriendo=false;cronoSegundos=36;
-  document.getElementById('tiempoCrono').textContent='36';
-  document.getElementById('cronometroFlotante').classList.remove('alerta');
-  document.getElementById('btnIniciarCrono').textContent='▶️ INICIAR';
-}
+function sonarPitido(frecuencia,duracion,volumen){try{if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended') audioCtx.resume();let osc=audioCtx.createOscillator();let gain=audioCtx.createGain();osc.connect(gain);gain.connect(audioCtx.destination);osc.frequency.value=frecuencia;osc.type='square';gain.gain.value=volumen||0.8;osc.start();setTimeout(()=>{osc.stop();},duracion);}catch(e){}}
+function sonarAlarmaFinal(){sonarPitido(2500,300,1);setTimeout(()=>sonarPitido(2500,300,1),400);setTimeout(()=>sonarPitido(2500,500,1),800);if(navigator.vibrate) navigator.vibrate([300,100,300,100,500]);}
+function mostrarCrono(){clearInterval(cronoInterval);cronoCorriendo=false;cronoSegundos=36;document.getElementById('tiempoCrono').textContent='36';document.getElementById('cronometroFlotante').classList.remove('alerta');document.getElementById('cronometroFlotante').style.display='flex';document.getElementById('btnIniciarCrono').textContent='▶️ INICIAR';}
+function iniciarCrono(){if(cronoCorriendo) return;if(cronoSegundos<=0) cronoSegundos=36;cronoCorriendo=true;document.getElementById('btnIniciarCrono').textContent='⏳ CORRIENDO...';clearInterval(cronoInterval);cronoInterval=setInterval(()=>{cronoSegundos--;document.getElementById('tiempoCrono').textContent=cronoSegundos;if(cronoSegundos<=5&&cronoSegundos>0){document.getElementById('cronometroFlotante').classList.add('alerta');sonarPitido(2500,120,0.8);}if(cronoSegundos<=0){clearInterval(cronoInterval);cronoCorriendo=false;document.getElementById('tiempoCrono').textContent='0';document.getElementById('btnIniciarCrono').textContent='▶️ INICIAR';sonarAlarmaFinal();}},1000);}
+function pararCrono(){clearInterval(cronoInterval);cronoCorriendo=false;cronoSegundos=36;document.getElementById('tiempoCrono').textContent='36';document.getElementById('cronometroFlotante').classList.remove('alerta');document.getElementById('btnIniciarCrono').textContent='▶️ INICIAR';}
 function detenerCrono(){clearInterval(cronoInterval);cronoCorriendo=false;document.getElementById('cronometroFlotante').style.display='none';}
 const USUARIOS_FIJOS={linares:'1234',admin:'admin',merly:'75119948',liliana:'44480140',adith:'70577541',claribel:'60232714',alissa:'72312911',angie:'73326980',claudia:'54321'};
-function getUsuarios(){let extras={};try{extras=JSON.parse(localStorage.getItem('usuariosExtraAdmin')||'{}')}catch(e){extras={}}return {...USUARIOS_FIJOS, ...extras};}
+function getUsuarios(){let extras={};try{extras=JSON.parse(localStorage.getItem('usuariosExtraAdmin')||'{}')}catch(e){extras={}}return {...USUARIOS_FIJOS,...extras};}
 function crearUsuarioAdmin(){if(usuarioActual!=='linares'){alert('⛔ Solo el dueño Linares puede crear usuarios');return;}let u=prompt('Usuario nuevo (ej: juan):');if(!u) return;u=u.trim().toLowerCase();let c=prompt('Contraseña para '+u+' (ej: su DNI):');if(!c) return;let extras={};try{extras=JSON.parse(localStorage.getItem('usuariosExtraAdmin')||'{}')}catch(e){extras={}}extras[u]=c;localStorage.setItem('usuariosExtraAdmin',JSON.stringify(extras));alert('Usuario creado ✅\n'+u+' / '+c);}
 function verUsuariosAdmin(){if(usuarioActual!=='linares'){alert('⛔ Solo el dueño Linares');return;}let users=getUsuarios();alert('👥 USUARIOS AUTORIZADOS:\n\n'+Object.keys(users).map(k=>k+' / '+users[k]).join('\n'));}
 function getVueltas(){try{return JSON.parse(localStorage.getItem('vueltaPorModulo')||'{}')}catch(e){return {}}}
@@ -262,47 +189,15 @@ function getVuelta(mod){let v=getVueltas();return v[mod]||1;}
 function setVuelta(mod,num){let v=getVueltas();v[mod]=num;localStorage.setItem('vueltaPorModulo',JSON.stringify(v));}
 function getVueltaDeRegistro(r){return r.vuelta||r.ciclo||1;}
 function getBorradores(){try{return JSON.parse(localStorage.getItem('borradorLotes')||'{}')}catch(e){return {}}}
-function guardarBorradorLote(){
-  let b=getBorradores();
-  let filas=[];
-  document.querySelectorAll('#filasLineas tr').forEach(fila=>{
-    filas.push({linea:fila.querySelector('.fLinea').value,A:fila.querySelector('.fA').value,B:fila.querySelector('.fB').value,C:fila.querySelector('.fC').value,D:fila.querySelector('.fD').value});
-  });
-  b[moduloActual+'_'+loteActual]={presAntes:document.getElementById('presAntes').value,presDespues:document.getElementById('presDespues').value,obs:document.getElementById('obs').value,fecha:document.getElementById('fecha').value,filas:filas};
-  localStorage.setItem('borradorLotes',JSON.stringify(b));
-}
-function cargarBorradorLote(){
-  let d=getBorradores()[moduloActual+'_'+loteActual];
-  if(!d) return;
-  document.getElementById('presAntes').value=d.presAntes||'';
-  document.getElementById('presDespues').value=d.presDespues||'';
-  document.getElementById('obs').value=d.obs||'';
-  if(d.fecha) document.getElementById('fecha').value=d.fecha;
-  if(d.filas && d.filas.length){
-    document.getElementById('filasLineas').innerHTML='';
-    d.filas.forEach(f=>{ crearFila(); let tr=document.getElementById('filasLineas').lastElementChild; tr.querySelector('.fLinea').value=f.linea||''; tr.querySelector('.fA').value=f.A||''; tr.querySelector('.fB').value=f.B||''; tr.querySelector('.fC').value=f.C||''; tr.querySelector('.fD').value=f.D||''; });
-  }
-}
-function limpiarCamposLote(){
-  if(!confirm('¿Limpiar lo escrito en este lote? Lo guardado en VER TODO y NUBE NO se borra.')) return;
-  let b=getBorradores(); delete b[moduloActual+'_'+loteActual]; localStorage.setItem('borradorLotes',JSON.stringify(b));
-  document.getElementById('presAntes').value=''; document.getElementById('presDespues').value=''; document.getElementById('obs').value='';
-  document.getElementById('filasLineas').innerHTML=''; crearFila(); crearFila();
-  alert('Limpio ✅ Lo guardado sigue en VER TODO.');
-}
-function limpiarTodoModulo(){
-  if(!confirm('¿Limpiar TODO lo escrito del módulo '+moduloActual+'? NO borra lo guardado en VER TODO ni NUBE.')) return;
-  let b=getBorradores();
-  Object.keys(b).forEach(k=>{ if(k.startsWith(moduloActual+'_')) delete b[k]; });
-  localStorage.setItem('borradorLotes',JSON.stringify(b));
-  alert('Módulo limpio ✅ Puedes volver a escribir. Lo guardado sigue intacto.');
-  mostrar();
-}
-  function mostrarPantalla(n){['p1','p2','p3','p4','p5','p6','pSplash'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById('p'+n).style.display='block';}
+function guardarBorradorLote(){let b=getBorradores();let filas=[];document.querySelectorAll('#filasLineas tr').forEach(fila=>{filas.push({linea:fila.querySelector('.fLinea').value,A:fila.querySelector('.fA').value,B:fila.querySelector('.fB').value,C:fila.querySelector('.fC').value,D:fila.querySelector('.fD').value});});b[moduloActual+'_'+loteActual]={presAntes:document.getElementById('presAntes').value,presDespues:document.getElementById('presDespues').value,obs:document.getElementById('obs').value,fecha:document.getElementById('fecha').value,filas:filas};localStorage.setItem('borradorLotes',JSON.stringify(b));}
+function cargarBorradorLote(){let d=getBorradores()[moduloActual+'_'+loteActual];if(!d) return;document.getElementById('presAntes').value=d.presAntes||'';document.getElementById('presDespues').value=d.presDespues||'';document.getElementById('obs').value=d.obs||'';if(d.fecha) document.getElementById('fecha').value=d.fecha;if(d.filas&&d.filas.length){document.getElementById('filasLineas').innerHTML='';d.filas.forEach(f=>{crearFila();let tr=document.getElementById('filasLineas').lastElementChild;tr.querySelector('.fLinea').value=f.linea||'';tr.querySelector('.fA').value=f.A||'';tr.querySelector('.fB').value=f.B||'';tr.querySelector('.fC').value=f.C||'';tr.querySelector('.fD').value=f.D||'';});}}
+function limpiarCamposLote(){if(!confirm('¿Limpiar lo escrito en este lote? Lo guardado en VER TODO y NUBE NO se borra.')) return;let b=getBorradores();delete b[moduloActual+'_'+loteActual];localStorage.setItem('borradorLotes',JSON.stringify(b));document.getElementById('presAntes').value='';document.getElementById('presDespues').value='';document.getElementById('obs').value='';document.getElementById('filasLineas').innerHTML='';crearFila();crearFila();alert('Limpio ✅ Lo guardado sigue en VER TODO.');}
+function limpiarTodoModulo(){if(!confirm('¿Limpiar TODO lo escrito del módulo '+moduloActual+'? NO borra lo guardado en VER TODO ni NUBE.')) return;let b=getBorradores();Object.keys(b).forEach(k=>{if(k.startsWith(moduloActual+'_')) delete b[k];});localStorage.setItem('borradorLotes',JSON.stringify(b));alert('Módulo limpio ✅ Puedes volver a escribir. Lo guardado sigue intacto.');mostrar();}
+function mostrarPantalla(n){['p1','p2','p3','p4','p5','p6','pSplash'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById('p'+n).style.display='block';}
 function mostrarSplash(){['p1','p2','p3','p4','p5','p6'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById('pSplash').style.display='block';document.getElementById('bienvenidaSplash').textContent='Hola '+usuarioActual+' 👋';}
 function irALotes(){actualizarVistaSegunRol();mostrarPantalla(2);}
 function actualizarVistaSegunRol(){document.getElementById('zonaAdmin').style.display=esDueno()?'block':'none';document.getElementById('zonaVisor').style.display=esVisor()?'block':'none';document.getElementById('listaModulos').style.display='block';}
-function entrar(){let u=document.getElementById('usuario').value.trim().toLowerCase();let c=document.getElementById('clave').value.trim();let users=getUsuarios();if(!u||!c){document.getElementById('errorLogin').innerHTML='Escribe usuario y contraseña';return;}if(users[u] && users[u]==c){usuarioActual=u;localStorage.setItem('usuarioRiego',u);document.getElementById('bienvenida').innerHTML='Hola '+u+' 👋';document.getElementById('errorLogin').innerHTML='';actualizarVistaSegunRol();mostrarSplash();}else{document.getElementById('errorLogin').innerHTML='❌ Usuario no autorizado. Pídele al administrador';}}
+function entrar(){let u=document.getElementById('usuario').value.trim().toLowerCase();let c=document.getElementById('clave').value.trim();let users=getUsuarios();if(!u||!c){document.getElementById('errorLogin').innerHTML='Escribe usuario y contraseña';return;}if(users[u]&&users[u]==c){usuarioActual=u;localStorage.setItem('usuarioRiego',u);document.getElementById('bienvenida').innerHTML='Hola '+u+' 👋';document.getElementById('errorLogin').innerHTML='';actualizarVistaSegunRol();mostrarSplash();}else{document.getElementById('errorLogin').innerHTML='❌ Usuario no autorizado. Pídele al administrador';}}
 function salir(){detenerCrono();localStorage.removeItem('usuarioRiego');usuarioActual='';document.getElementById('usuario').value='';document.getElementById('clave').value='';document.getElementById('zonaAdmin').style.display='none';document.getElementById('zonaVisor').style.display='none';document.getElementById('listaModulos').style.display='block';mostrarPantalla(1);}
 function verLotes(modulo){moduloActual=modulo;document.getElementById('top3').textContent='Usuario: '+usuarioActual+' | Módulo '+modulo+' | VUELTA '+getVuelta(modulo);volver3();}
 function volver2(){detenerCrono();mostrarPantalla(2);}
@@ -315,12 +210,12 @@ function getDatos(){return JSON.parse(localStorage.getItem('riegoE11')||'[]');}
 function esDelModuloActual(registro){return (registro.modulo||'E')===moduloActual;}
 function esDelLote(registro,lote){return (registro.loteId||registro.lote)===lote;}
 function getBaseDatos(){try{return JSON.parse(localStorage.getItem('riegoBaseDatos')||'{}')}catch(e){return {}}}
-function guardarEnBaseDatos(nuevos){let base=getBaseDatos();nuevos.forEach(r=>{let mod=r.modulo||'E';let lot=r.lote||'';if(!base[mod]) base[mod]={};if(!base[mod][lot]) base[mod][lot]=[];base[mod][lot]=base[mod][lot].filter(x=>!(getVueltaDeRegistro(x)===r.vuelta && x.fecha===r.fecha && String(x.linea)===String(r.linea)));base[mod][lot].push(r);});localStorage.setItem('riegoBaseDatos',JSON.stringify(base));}
-function guardarLote(){if(esVisor()){alert('👀 Modo Solo Ver - No puedes guardar. Solo ver y descargar a Excel.');return;}const fecha=document.getElementById('fecha').value;const presAntes=document.getElementById('presAntes').value;const presDespues=document.getElementById('presDespues').value;const obs=document.getElementById('obs').value;const datosLote=catalogo[moduloActual][loteActual];const vueltaActual=getVuelta(moduloActual);let arr=getDatos();let guardados=0;let nuevosParaBase=[];document.querySelectorAll('#filasLineas tr').forEach(fila=>{const linea=fila.querySelector('.fLinea').value;const caudales=Object.fromEntries(['A','B','C','D'].map(campo=>[campo,fila.querySelector('.f'+campo).value]));if(linea&&Object.values(caudales).some(Boolean)){arr=arr.filter(registro=>!(esDelModuloActual(registro)&&esDelLote(registro,loteActual)&&registro.linea==linea && getVueltaDeRegistro(registro)===vueltaActual));const identidadLote=loteActual===datosLote.nombre?{}:{loteId:loteActual};let nuevoReg={fecha,modulo:moduloActual,turno:datosLote.t,lote:datosLote.nombre,...identidadLote,ha:datosLote.ha,variedad:datosLote.v,presAntes,presDespues,linea,...caudales,obs,nombre:usuarioActual,vuelta:vueltaActual,ciclo:vueltaActual};arr.push(nuevoReg);nuevosParaBase.push(nuevoReg);guardados++;}});if(!guardados){alert('Falta poner tu número de línea y al menos un caudal');return;}localStorage.setItem('riegoE11',JSON.stringify(arr));guardarEnBaseDatos(nuevosParaBase);enviarANube(nuevosParaBase);let lotesTotales=Object.keys(catalogo[moduloActual]||{});let completos=lotesTotales.filter(l=>{let c=arr.filter(r=>esDelModuloActual(r)&&esDelLote(r,l)&&getVueltaDeRegistro(r)===vueltaActual).length;return c>=2;}).length;if(lotesTotales.length>0 && completos>=lotesTotales.length){alert('🎉 MÓDULO '+moduloActual+' COMPLETO - VUELTA '+vueltaActual+' TERMINADA ✅\nAhora empieza VUELTA '+(vueltaActual+1)+' - El módulo vuelve a rojo.\nLo anterior queda guardado en VER TODO.');setVuelta(moduloActual, vueltaActual+1);}else{alert('Guardado Lote '+datosLote.nombre+' COMPLETO ✅ - '+guardados+' líneas - VUELTA '+vueltaActual+' - Ya quedó guardado en VER TODO');}detenerCrono();volver3();}
+function guardarEnBaseDatos(nuevos){let base=getBaseDatos();nuevos.forEach(r=>{let mod=r.modulo||'E';let lot=r.lote||'';if(!base[mod]) base[mod]={};if(!base[mod][lot]) base[mod][lot]=[];base[mod][lot]=base[mod][lot].filter(x=>!(getVueltaDeRegistro(x)===r.vuelta&&x.fecha===r.fecha&&String(x.linea)===String(r.linea)));base[mod][lot].push(r);});localStorage.setItem('riegoBaseDatos',JSON.stringify(base));}
+function guardarLote(){if(esVisor()){alert('👀 Modo Solo Ver - No puedes guardar.');return;}const fecha=document.getElementById('fecha').value;const presAntes=document.getElementById('presAntes').value;const presDespues=document.getElementById('presDespues').value;const obs=document.getElementById('obs').value;const datosLote=catalogo[moduloActual][loteActual];const vueltaActual=getVuelta(moduloActual);let arr=getDatos();let guardados=0;let nuevosParaBase=[];document.querySelectorAll('#filasLineas tr').forEach(fila=>{const linea=fila.querySelector('.fLinea').value;const caudales=Object.fromEntries(['A','B','C','D'].map(campo=>[campo,fila.querySelector('.f'+campo).value]));if(linea&&Object.values(caudales).some(Boolean)){arr=arr.filter(registro=>!(esDelModuloActual(registro)&&esDelLote(registro,loteActual)&&registro.linea==linea&&getVueltaDeRegistro(registro)===vueltaActual));const identidadLote=loteActual===datosLote.nombre?{}:{loteId:loteActual};let nuevoReg={fecha,modulo:moduloActual,turno:datosLote.t,lote:datosLote.nombre,...identidadLote,ha:datosLote.ha,variedad:datosLote.v,presAntes,presDespues,linea,...caudales,obs,nombre:usuarioActual,vuelta:vueltaActual,ciclo:vueltaActual};arr.push(nuevoReg);nuevosParaBase.push(nuevoReg);guardados++;}});if(!guardados){alert('Falta poner tu número de línea y al menos un caudal');return;}localStorage.setItem('riegoE11',JSON.stringify(arr));guardarEnBaseDatos(nuevosParaBase);enviarANube(nuevosParaBase);let lotesTotales=Object.keys(catalogo[moduloActual]||{});let completos=lotesTotales.filter(l=>{let c=arr.filter(r=>esDelModuloActual(r)&&esDelLote(r,l)&&getVueltaDeRegistro(r)===vueltaActual).length;return c>=2;}).length;if(lotesTotales.length>0&&completos>=lotesTotales.length){alert('🎉 MÓDULO '+moduloActual+' COMPLETO - VUELTA '+vueltaActual+' TERMINADA ✅\nAhora empieza VUELTA '+(vueltaActual+1));setVuelta(moduloActual,vueltaActual+1);}else{alert('Guardado Lote '+datosLote.nombre+' COMPLETO ✅ - '+guardados+' líneas - VUELTA '+vueltaActual);}detenerCrono();volver3();}
 function tablaHTML(arr){let h='<table><tr><th colspan="13">AFOROS / CAUDAL - MACETAS ARANDANO</th></tr><tr><th>VUELTA</th><th>FECHA</th><th>MODULO</th><th>TURNO</th><th>LOTE</th><th colspan="2">PRESION VÁLVULA</th><th>LINEA</th><th colspan="4">AFORO CAUDAL (LPH)</th><th>OBS</th></tr><tr><th></th><th></th><th></th><th></th><th></th><th>ANTES</th><th>DESPUES</th><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th></th></tr>';arr.forEach(x=>{h+=`<tr><td>${getVueltaDeRegistro(x)}</td><td>${x.fecha||''}</td><td>${x.modulo||'E'}</td><td>${x.turno||''}</td><td>${x.lote||''}</td><td>${x.presAntes||''}</td><td>${x.presDespues||''}</td><td>${x.linea||''}</td><td>${x.A||''}</td><td>${x.B||''}</td><td>${x.C||''}</td><td>${x.D||''}</td><td>${x.obs||''}</td></tr>`;});h+='</table>';return h;}
-function mostrarHistorialLote(){let v=getVuelta(moduloActual);let arr=getDatos().filter(registro=>esDelModuloActual(registro)&&esDelLote(registro,loteActual)&&getVueltaDeRegistro(registro)===v).filter(esVisible);document.getElementById('avance').innerHTML=`VUELTA ${v} - Este lote tiene ${arr.length} líneas medidas ${esDueno()||esVisor()?'(vista completa - todas las líneas juntas)':'(solo tus líneas)'}`;document.getElementById('historialLote').innerHTML=arr.length?tablaHTML(arr):'Aún no hay medidas en este lote en esta vuelta';}
-function mostrar(){const lotes=Object.keys(catalogo[moduloActual]||{});const listaLotes=document.getElementById('listaLotes');const resumen=document.getElementById('resumen');document.getElementById('instruccionLotes').hidden=!lotes.length;if(!lotes.length){resumen.innerHTML='';listaLotes.textContent='Aún no hay lotes en el catálogo de este módulo.';return;}const vueltaActual=getVuelta(moduloActual);const registros=getDatos().filter(r=>esDelModuloActual(r)&&getVueltaDeRegistro(r)===vueltaActual).filter(esVisible);let terminados=0;let enProceso=0;const cabecera='<div class="columnasLote cabeceraLotes"><span>LOTE</span><span>Ha</span><span>VARIEDAD</span><span>TURNO</span></div>';listaLotes.innerHTML=cabecera+lotes.map(lote=>{const datosLote=catalogo[moduloActual][lote];const hectareas=formatearHectareas(datosLote.ha);const cantidad=registros.filter(registro=>esDelLote(registro,lote)).length;let estado,clase,icono;if(cantidad>=2){terminados++;estado='TERMINADO';clase='verde';icono='🟢';}else if(cantidad>0){enProceso++;estado='EN PROCESO';clase='amarillo';icono='🟡';}else{estado='FALTA';clase='rojo';icono='🔴';}return `<button type="button" class="columnasLote lote ${clase}" onclick="abrirLote('${lote}')" aria-label="Lote ${datosLote.nombre}, ${hectareas} hectáreas, variedad ${datosLote.v}, turno ${datosLote.t}, ${estado}: ${cantidad} de 2 líneas"><span>${datosLote.nombre}</span><span>${hectareas}</span><span>${datosLote.v}</span><span>${datosLote.t}</span><span class="estadoLote">${icono} ${estado} - ${cantidad}/2 líneas</span></button>`;}).join('');const faltan=lotes.length-terminados-enProceso;resumen.innerHTML=`<b>🔄 VUELTA ${vueltaActual} | 🟢 Terminados (2 líneas): ${terminados} | 🟡 En Proceso: ${enProceso} | 🔴 Faltan: ${faltan}</b>`;}
-function verCuadro(origen){origenCuadro=origen;let arr=getDatos().filter(esVisible);document.getElementById('textoPermisoCuadro').textContent=esDueno()?'👑 VISTA DUEÑO - VES TODO EL FUNDO':esVisor()?'👀 VISTA SUPERVISIÓN - VES TODO EL FUNDO':'👤 SOLO TUS EVALUACIONES - '+usuarioActual;document.getElementById('cuadroCompleto').innerHTML=arr.length?tablaHTML(arr):'Aún no hay medidas';mostrarPantalla(5);}
+function mostrarHistorialLote(){let v=getVuelta(moduloActual);let arr=getDatos().filter(registro=>esDelModuloActual(registro)&&esDelLote(registro,loteActual)&&getVueltaDeRegistro(registro)===v).filter(esVisible);document.getElementById('avance').innerHTML=`VUELTA ${v} - Este lote tiene ${arr.length} líneas medidas`;document.getElementById('historialLote').innerHTML=arr.length?tablaHTML(arr):'Aún no hay medidas en este lote en esta vuelta';}
+function mostrar(){const lotes=Object.keys(catalogo[moduloActual]||{});const listaLotes=document.getElementById('listaLotes');const resumen=document.getElementById('resumen');document.getElementById('instruccionLotes').hidden=!lotes.length;if(!lotes.length){resumen.innerHTML='';listaLotes.textContent='Aún no hay lotes en el catálogo de este módulo.';return;}const vueltaActual=getVuelta(moduloActual);const registros=getDatos().filter(r=>esDelModuloActual(r)&&getVueltaDeRegistro(r)===vueltaActual).filter(esVisible);let terminados=0;let enProceso=0;const cabecera='<div class="columnasLote cabeceraLotes"><span>LOTE</span><span>Ha</span><span>VARIEDAD</span><span>TURNO</span></div>';listaLotes.innerHTML=cabecera+lotes.map(lote=>{const datosLote=catalogo[moduloActual][lote];const hectareas=formatearHectareas(datosLote.ha);const cantidad=registros.filter(registro=>esDelLote(registro,lote)).length;let estado,clase,icono;if(cantidad>=2){terminados++;estado='TERMINADO';clase='verde';icono='🟢';}else if(cantidad>0){enProceso++;estado='EN PROCESO';clase='amarillo';icono='🟡';}else{estado='FALTA';clase='rojo';icono='🔴';}return `<button type="button" class="columnasLote lote ${clase}" onclick="abrirLote('${lote}')"><span>${datosLote.nombre}</span><span>${hectareas}</span><span>${datosLote.v}</span><span>${datosLote.t}</span><span class="estadoLote">${icono} ${estado} - ${cantidad}/2 líneas</span></button>`;}).join('');const faltan=lotes.length-terminados-enProceso;resumen.innerHTML=`<b>🔄 VUELTA ${vueltaActual} | 🟢 Terminados: ${terminados} | 🟡 En Proceso: ${enProceso} | 🔴 Faltan: ${faltan}</b>`;}
+function verCuadro(origen){origenCuadro=origen;let arr=getDatos().filter(esVisible);document.getElementById('textoPermisoCuadro').textContent=esDueno()?'👑 VISTA DUEÑO - VES TODO':esVisor()?'👀 VISTA SUPERVISIÓN - VES TODO':'👤 SOLO TUS EVALUACIONES - '+usuarioActual;document.getElementById('cuadroCompleto').innerHTML=arr.length?tablaHTML(arr):'Aún no hay medidas';mostrarPantalla(5);}
 function volverDeCuadro(){if(origenCuadro===3){volver3();}else{volver2();}}
 function copiarCuadro(){let arr=getDatos().filter(esVisible);let txt='AFOROS / CAUDAL\nVUELTA | FECHA | MODULO | TURNO | LOTE | ANTES | DESPUES | LINEA | A | B | C | D | OBS\n';arr.forEach(x=>{txt+=`${getVueltaDeRegistro(x)} | ${x.fecha} | ${x.modulo} | ${x.turno} | ${x.lote} | ${x.presAntes} | ${x.presDespues} | ${x.linea} | ${x.A} | ${x.B} | ${x.C} | ${x.D} | ${x.obs||''}\n`;});navigator.clipboard.writeText(txt).then(()=>alert('Copiado ✅ Ahora pégalo en WhatsApp o Excel'));}
 function borrarTodo(){if(!esDueno()){alert('⛔ Solo Linares puede borrar');return;}if(confirm('¿Borrar todo? Esto borra también el historial y las vueltas')){localStorage.removeItem('riegoE11');localStorage.removeItem('riegoBaseDatos');localStorage.removeItem('vueltaPorModulo');verCuadro(origenCuadro);}}
@@ -332,67 +227,47 @@ function filtrarTodo(){
   document.getElementById('textoPermisoTodo').textContent=esDueno()?'👑 VISTA DUEÑO - LOTES COMPLETOS JUNTOS - VES TODO':esVisor()?'👀 VISTA SUPERVISIÓN - LOTES COMPLETOS JUNTOS - VES TODO':'👤 SOLO TUS EVALUACIONES - '+usuarioActual;
   let base=getBaseDatos();let html='';let total=0;
   Object.keys(base).sort().forEach(mod=>{
-    if(q && !mod.includes(q) && !Object.keys(base[mod]).join(' ').toUpperCase().includes(q)) return;
+    if(q&&!mod.includes(q)&&!Object.keys(base[mod]).join(' ').toUpperCase().includes(q)) return;
     let grupos={};
     Object.keys(base[mod]).sort().forEach(lot=>{
-      if(q && !mod.includes(q) && !lot.toUpperCase().includes(q)) return;
-      base[mod][lot].filter(esVisible).forEach(x=>{
-        let clave=lot+'|'+(x.fecha||'')+'|'+(x.turno||'')+'|'+getVueltaDeRegistro(x);
-        if(!grupos[clave]) grupos[clave]={lote:lot,fecha:x.fecha,turno:x.turno,vuelta:getVueltaDeRegistro(x),regs:[]};
-        grupos[clave].regs.push(x);
-      });
+      if(q&&!mod.includes(q)&&!lot.toUpperCase().includes(q)) return;
+      base[mod][lot].filter(esVisible).forEach(x=>{let clave=lot+'|'+(x.fecha||'')+'|'+(x.turno||'')+'|'+getVueltaDeRegistro(x);if(!grupos[clave]) grupos[clave]={lote:lot,fecha:x.fecha,turno:x.turno,vuelta:getVueltaDeRegistro(x),regs:[]};grupos[clave].regs.push(x);});
     });
-    let claves=Object.keys(grupos);
-    if(!claves.length) return;
-    let cantMod=0; let htmlMod='';
+    let claves=Object.keys(grupos);if(!claves.length) return;
+    let cantMod=0;let htmlMod='';
     claves.sort().forEach(clave=>{
-      let g=grupos[clave];
-      let regs=g.regs.slice().sort((a,b)=>Number(a.linea)-Number(b.linea));
-      cantMod+=regs.length; total+=regs.length;
-      let pA=regs[0].presAntes||''; let pD=regs[0].presDespues||'';
-      htmlMod+='<div class="loteCompleto"><b style="font-size:14px;">📍 LOTE '+g.lote+' - '+g.fecha+' - TURNO '+g.turno+' - VUELTA '+g.vuelta+' - '+regs.length+' líneas JUNTAS</b>';
+      let g=grupos[clave];let regs=g.regs.slice().sort((a,b)=>Number(a.linea)-Number(b.linea));cantMod+=regs.length;total+=regs.length;
+      let pA=regs[0].presAntes||'';let pD=regs[0].presDespues||'';
+      htmlMod+='<div class="loteCompleto"><b>📍 LOTE '+g.lote+' - '+g.fecha+' - TURNO '+g.turno+' - VUELTA '+g.vuelta+' - '+regs.length+' líneas JUNTAS</b>';
       htmlMod+='<div style="font-size:13px;margin:6px 0;background:white;padding:6px;border-radius:6px;"><b>🔧 PRESIÓN VÁLVULA - ANTES: '+pA+' | DESPUÉS: '+pD+'</b></div>';
-      regs.forEach(x=>{
-        htmlMod+='<div class="lineaJunta">✅ <b>LÍNEA '+x.linea+'</b> - 👤 '+(x.nombre||'')+'<div style="display:flex;gap:20px;margin-top:4px;padding-left:4px"><span style="text-align:center"><b>A</b><br>'+(x.A||'-')+'</span><span style="text-align:center"><b>B</b><br>'+(x.B||'-')+'</span><span style="text-align:center"><b>C</b><br>'+(x.C||'-')+'</span><span style="text-align:center"><b>D</b><br>'+(x.D||'-')+'</span></div></div>';
-      });
+      regs.forEach(x=>{htmlMod+='<div class="lineaJunta">✅ <b>LÍNEA '+x.linea+'</b> - 👤 '+(x.nombre||'')+'<div style="display:flex;gap:20px;margin-top:4px;padding-left:4px"><span style="text-align:center"><b>A</b><br>'+(x.A||'-')+'</span><span style="text-align:center"><b>B</b><br>'+(x.B||'-')+'</span><span style="text-align:center"><b>C</b><br>'+(x.C||'-')+'</span><span style="text-align:center"><b>D</b><br>'+(x.D||'-')+'</span></div></div>';});
       let obsLote=[...new Set(regs.map(r=>r.obs||'').filter(Boolean))].join(' | ');
-      htmlMod+='<div style="background:#fff3cd;padding:8px;border-radius:6px;margin-top:6px;font-size:13px;"><b>📝 OBS:</b> '+(obsLote||'sin obs')+'</div>';
-      htmlMod+='</div>';
+      htmlMod+='<div style="background:#fff3cd;padding:8px;border-radius:6px;margin-top:6px;font-size:13px;"><b>📝 OBS:</b> '+(obsLote||'sin obs')+'</div></div>';
     });
     html+='<div style="background:#1e3a8a;color:#fff;padding:8px 10px;border-radius:8px;margin-bottom:6px;font-size:14px;"><b>📁 MÓDULO '+mod+' - '+cantMod+' registros - VUELTA ACTUAL: '+getVuelta(mod)+'</b></div>'+htmlMod;
   });
   document.getElementById('resumenTodo').innerHTML='<b>Total encontrado: '+total+' registros - Historial completo, nunca se borra</b>';
   document.getElementById('listaTodo').innerHTML=html||'<p>No hay datos</p>';
 }
-function copiarTodoFiltrado(){let q=(document.getElementById('buscadorTodo').value||'').trim().toUpperCase();let base=getBaseDatos();let txt='AFOROS / CAUDAL - VER TODO - LOTES COMPLETOS\nVUELTA | FECHA | MODULO | TURNO | LOTE | ANTES | DESPUES | LINEA | A | B | C | D | OBS | USUARIO\n';Object.keys(base).sort().forEach(mod=>{Object.keys(base[mod]).sort().forEach(lot=>{if(q && !mod.includes(q) && !lot.toUpperCase().includes(q)) return;base[mod][lot].filter(esVisible).forEach(x=>{txt+=`${getVueltaDeRegistro(x)} | ${x.fecha} | ${mod} | ${x.turno} | ${lot} | ${x.presAntes} | ${x.presDespues} | ${x.linea} | ${x.A} | ${x.B} | ${x.C} | ${x.D} | ${x.obs||''} | ${x.nombre||''}\n`;});});});navigator.clipboard.writeText(txt).then(()=>alert('Copiado VER TODO ✅ Pégalo en WhatsApp o Excel'));}
-/* ===== NUEVO: DESCARGAR EXCEL ARREGLADO - SIN ROWSPAN ===== */
-function descargarExcel(arr, nombreArchivo){
+function copiarTodoFiltrado(){let q=(document.getElementById('buscadorTodo').value||'').trim().toUpperCase();let base=getBaseDatos();let txt='AFOROS / CAUDAL - VER TODO\nVUELTA | FECHA | MODULO | TURNO | LOTE | ANTES | DESPUES | LINEA | A | B | C | D | OBS | USUARIO\n';Object.keys(base).sort().forEach(mod=>{Object.keys(base[mod]).sort().forEach(lot=>{if(q&&!mod.includes(q)&&!lot.toUpperCase().includes(q)) return;base[mod][lot].filter(esVisible).forEach(x=>{txt+=`${getVueltaDeRegistro(x)} | ${x.fecha} | ${mod} | ${x.turno} | ${lot} | ${x.presAntes} | ${x.presDespues} | ${x.linea} | ${x.A} | ${x.B} | ${x.C} | ${x.D} | ${x.obs||''} | ${x.nombre||''}\n`;});});});navigator.clipboard.writeText(txt).then(()=>alert('Copiado VER TODO ✅ Pégalo en WhatsApp o Excel'));}
+/* EXCEL ARREGLADO - SIN ROWSPAN */
+function descargarExcel(arr,nombreArchivo){
   let html='<html><head><meta charset="UTF-8"></head><body><table border="1" style="border-collapse:collapse;font-family:Arial;font-size:12px;text-align:center;">';
   html+='<tr><td colspan="13" style="background:#0b2a6b;color:white;font-weight:bold;font-size:14px;padding:10px;">AFOROS / CAUDAL - MACETAS ARANDANO</td></tr>';
-  html+='<tr style="background:#0b2a6b;color:white;font-weight:bold;">';
-  html+='<td style="background:#0b2a6b;"></td><td style="background:#0b2a6b;"></td><td style="background:#0b2a6b;"></td><td style="background:#0b2a6b;"></td><td style="background:#0b2a6b;"></td>';
-  html+='<td colspan="2" style="background:#0b2a6b;color:white;padding:8px;">PRESION VALVULA</td>';
-  html+='<td style="background:#0b2a6b;"></td>';
-  html+='<td colspan="4" style="background:#0b2a6b;color:white;padding:8px;">AFORO CAUDAL (LPH)</td>';
-  html+='<td style="background:#0b2a6b;"></td>';
-  html+='</tr>';
-  html+='<tr style="background:#0b2a6b;color:white;font-weight:bold;">';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:70px;">VUELTA</td>';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:100px;">FECHA</td>';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:80px;">MODULO</td>';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:70px;">TURNO</td>';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:80px;">LOTE</td>';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:70px;">ANTES</td>';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:80px;">DESPUES</td>';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:70px;">LINEA</td>';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:50px;">A</td>';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:50px;">B</td>';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:50px;">C</td>';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:50px;">D</td>';
-  html+='<td style="background:#0b2a6b;color:white;padding:8px;width:350px;">OBS</td>';
-  html+='</tr>';
-  arr.forEach(x=>{
-    html+='<tr><td>'+getVueltaDeRegistro(x)+'</td><td>'+(x.fecha||'')+'</td><td>'+(x.modulo||'')+'</td><td>'+(x.turno||'')+'</td><td>'+(x.lote||'')+'</td><td>'+(x.presAntes||'')+'</td><td>'+(x.presDespues||'')+'</td><td>'+(x.linea||'')+'</td><td>'+(x.A||'')+'</td><td>'+(x.B||'')+'</td><td>'+(x.C||'')+'</td><td>'+(x.D||'')+'</td><td style="text-align:left;">'+(x.obs||'')+'</td></tr>';
-  });
+  html+='<tr style="background:#0b2a6b;color:white;font-weight:bold;"><td style="background:#0b2a6b;"></td><td style="background:#0b2a6b;"></td><td style="background:#0b2a6b;"></td><td style="background:#0b2a6b;"></td><td style="background:#0b2a6b;"></td><td colspan="2" style="background:#0b2a6b;color:white;padding:8px;">PRESION VALVULA</td><td style="background:#0b2a6b;"></td><td colspan="4" style="background:#0b2a6b;color:white;padding:8px;">AFORO CAUDAL (LPH)</td><td style="background:#0b2a6b;"></td></tr>';
+  html+='<tr style="background:#0b2a6b;color:white;font-weight:bold;"><td style="background:#0b2a6b;color:white;padding:8px;width:70px;">VUELTA</td><td style="background:#0b2a6b;color:white;padding:8px;width:100px;">FECHA</td><td style="background:#0b2a6b;color:white;padding:8px;width:80px;">MODULO</td><td style="background:#0b2a6b;color:white;padding:8px;width:70px;">TURNO</td><td style="background:#0b2a6b;color:white;padding:8px;width:80px;">LOTE</td><td style="background:#0b2a6b;color:white;padding:8px;width:70px;">ANTES</td><td style="background:#0b2a6b;color:white;padding:8px;width:80px;">DESPUES</td><td style="background:#0b2a6b;color:white;padding:8px;width:70px;">LINEA</td><td style="background:#0b2a6b;color:white;padding:8px;width:50px;">A</td><td style="background:#0b2a6b;color:white;padding:8px;width:50px;">B</td><td style="background:#0b2a6b;color:white;padding:8px;width:50px;">C</td><td style="background:#0b2a6b;color:white;padding:8px;width:50px;">D</td><td style="background:#0b2a6b;color:white;padding:8px;width:350px;">OBS</td></tr>';
+  arr.forEach(x=>{html+='<tr><td>'+getVueltaDeRegistro(x)+'</td><td>'+(x.fecha||'')+'</td><td>'+(x.modulo||'')+'</td><td>'+(x.turno||'')+'</td><td>'+(x.lote||'')+'</td><td>'+(x.presAntes||'')+'</td><td>'+(x.presDespues||'')+'</td><td>'+(x.linea||'')+'</td><td>'+(x.A||'')+'</td><td>'+(x.B||'')+'</td><td>'+(x.C||'')+'</td><td>'+(x.D||'')+'</td><td style="text-align:left;">'+(x.obs||'')+'</td></tr>';});
   html+='</table></body></html>';
-  let blob=new Blob([html],{type:'application
+  let blob=new Blob([html],{type:'application/vnd.ms-excel'});
+  let link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=nombreArchivo+'.xls';document.body.appendChild(link);link.click();link.remove();
+}
+function getDatosParaExcelTodo(){let q=(document.getElementById('buscadorTodo').value||'').trim().toUpperCase();let base=getBaseDatos();let arr=[];Object.keys(base).sort().forEach(mod=>{Object.keys(base[mod]).sort().forEach(lot=>{if(q&&!mod.includes(q)&&!lot.toUpperCase().includes(q)) return;base[mod][lot].filter(esVisible).forEach(x=>{arr.push({...x,modulo:mod,lote:lot});});});});arr.sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||(a.modulo||'').localeCompare(b.modulo||'')||(a.lote||'').localeCompare(b.lote||'')||Number(a.linea||0)-Number(b.linea||0));return arr;}
+function descargarExcelTodo(){let arr=getDatosParaExcelTodo();if(!arr.length){alert('No hay datos para descargar');return;}descargarExcel(arr,'AFOROS_'+new Date().toISOString().slice(0,10));alert('Excel descargado ✅ '+arr.length+' líneas.');}
+function descargarExcelCuadro(){let arr=getDatos().filter(esVisible);if(!arr.length){alert('No hay datos para descargar');return;}descargarExcel(arr,'AFOROS_'+new Date().toISOString().slice(0,10));alert('Excel descargado ✅ '+arr.length+' líneas.');}
+document.getElementById('listaModulos').innerHTML=modulos.map(modulo=>{const detalle=modulo==='E'?`<br><small>44.72 Ha - ${Object.keys(catalogo.E).length} Lotes</small>`:'';
+return `<button onclick="verLotes('${modulo}')" style="font-size:20px;padding:20px">📍 MÓDULO ${modulo} <span class="vueltaBadge">VUELTA ${getVuelta(modulo)}</span>${detalle}</button>`;}).join('');
+if(usuarioActual){document.getElementById('bienvenida').innerHTML='Hola '+usuarioActual+' 👋';actualizarVistaSegunRol();mostrarSplash();}
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
+</body>
+</html>
